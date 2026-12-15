@@ -114,7 +114,16 @@ describe('findModelMenu', () => {
     expect(findModelMenu()).toBe(portaled)
   })
 
-  it('ignores a linked group that carries no menu rows', () => {
+  it('recognizes a 0.3.0 detail pane even before the slider mounts', () => {
+    const card = document.createElement('div')
+    card.setAttribute('data-composer-card', '')
+    card.appendChild(trigger('details'))
+    document.body.appendChild(card)
+    document.body.insertAdjacentHTML('beforeend', '<div id="details" role="group" data-model-menu></div>')
+    expect(findModelMenu()).toBe(document.getElementById('details'))
+  })
+
+  it('ignores an unmarked linked group that carries no menu rows', () => {
     const card = document.createElement('div')
     card.setAttribute('data-composer-card', '')
     card.appendChild(trigger('grouped'))

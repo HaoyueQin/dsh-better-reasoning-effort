@@ -418,6 +418,23 @@ describe('reconcile', () => {
     expect(deps.mount).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['<span class="rowName">Renamed</span><span class="editorRoute">aliyun</span>', 2],
+    ['<span class="rowName">aliyun</span>', 2],
+    ['<span class="rowName">Aliyun</span><span class="editorRoute">unknown</span>', 0],
+  ] as const)('uses the exact provider id from the 0.3.0 row header %s', async (header, count) => {
+    const root = buildModelsDom()
+    root.querySelector('.editorTitle')!.remove()
+    root.querySelector('.rowHead')!.innerHTML = header
+    root.querySelector('.rows')!.insertAdjacentHTML('afterbegin',
+      '<li class="rowCard"><div class="rowHead"><span class="rowName">Other</span></div></li>')
+    const deps = makeDeps()
+    const state = createScanState()
+    await settle(() => reconcile(root, deps, state), state)
+    expect(deps.mount).toHaveBeenCalledTimes(count)
+    for (const [, props] of vi.mocked(deps.mount).mock.calls) expect(props.route).toBe('aliyun')
+  })
+
   it('resolves the route from the editorRoute tag first, then the title', async () => {
     // The official edit card prints the route key as `.editorRoute` beside the
     // display-name title; the create card prints a fixed heading with no key.
