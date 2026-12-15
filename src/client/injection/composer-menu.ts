@@ -7,7 +7,8 @@
  * whether the official pane currently showing is a drill-in. The model list
  * and the effort list both render `[role="menuitemradio"]` rows and both
  * replace the root cells, so the replica retires while either is open and the
- * official pane is the only content.
+ * official pane is the only content. DSH 0.3.0 also renders detail panes
+ * with a group role and no radio rows.
  *
  * @module dsh-better-reasoning-effort/client/injection/composer-menu
  */
@@ -20,6 +21,17 @@ import { PLUGIN_ID } from '../../constants.js'
 import { ComposerSlider } from '../ComposerSlider.js'
 import type { ModelDirectoryLike } from '../types.js'
 import { EffortBoundary, mountReact, unmountReact, type ForeignMount } from './mount.js'
+
+/** Only the Model and Effort cells are replicated. Pane launchers such as Agent Teams stay native. */
+function isReplicatedCell(element: Element): element is HTMLButtonElement {
+  return element instanceof HTMLButtonElement
+    && element.getAttribute('role') === 'menuitem'
+    && !element.hasAttribute('data-model-menu-pane')
+}
+
+function isDrillIn(menu: HTMLElement): boolean {
+  return menu.getAttribute('role') === 'group' || menu.querySelector('[role="menuitemradio"]') !== null
+}
 
 /** Everything the composer injection needs from its host. */
 export interface ComposerMenuDeps {
@@ -141,8 +153,7 @@ export function createComposerMenu(deps: ComposerMenuDeps): ComposerMenuInjectio
             // keeps the click on the official "Model" cell. The drill-in
             // lists use menuitemradio and are never matched.
             pickModel: () => {
-              const official = Array.from(menu.children).find((el): el is HTMLButtonElement =>
-                el instanceof HTMLButtonElement && el.getAttribute('role') === 'menuitem')
+              const official = Array.from(menu.children).find(isReplicatedCell)
               official?.click()
             },
           })),
@@ -166,15 +177,12 @@ export function createComposerMenu(deps: ComposerMenuDeps): ComposerMenuInjectio
     //    the official menu's root cells (role=menuitem direct children —
     //    "Model" and "Effort") are duplicated and hidden. A pane switch
     //    re-creates them and the next scan re-applies.
-    //  - Model-pane drill-in (menuitemradio rows): upstream shows ONLY the
-    //    pane, so our body retires while the official list is open.
+    //  - Drill-in: the official model, effort or detail pane takes over.
     // Known tradeoff (a11y): the official shell's Arrow-key roving focus walks
     // the hidden cells — focus() on a display:none node is a no-op — so
     // keyboard users reach the replica via Tab; the replica row's Enter opens
     // the official model list, keeping model switching keyboard-reachable.
-    const cells = Array.from(menu.children).filter((el): el is HTMLButtonElement =>
-      el instanceof HTMLButtonElement && el.getAttribute('role') === 'menuitem')
-    if (menu.querySelector('[role="menuitemradio"]') !== null) {
+    if (isDrillIn(menu)) {
       // Focus handoff BEFORE hiding: the replica row (possibly focused) is
       // about to become display:none. Without moving focus first the browser
       // drops it to <body>, the official shell's onBlur reads that as "focus
@@ -189,7 +197,7 @@ export function createComposerMenu(deps: ComposerMenuDeps): ComposerMenuInjectio
       sliderMount.wrapper.style.display = 'none'
     } else {
       sliderMount.wrapper.style.display = ''
-      for (const cell of cells) {
+      for (const cell of Array.from(menu.children).filter(isReplicatedCell)) {
         if (!hiddenCellDisplays.has(cell)) hiddenCellDisplays.set(cell, cell.style.display)
         cell.style.display = 'none'
       }
@@ -212,7 +220,7 @@ export function createComposerMenu(deps: ComposerMenuDeps): ComposerMenuInjectio
     // toggles inline), so the official placement can be re-run in THIS frame —
     // no jump is ever painted. A menu whose slider is off writes nothing, so
     // it needs no re-place.
-    const drillIn = menu.querySelector('[role="menuitemradio"]') !== null
+    const drillIn = isDrillIn(menu)
     if (drillIn !== lastDrillIn) {
       lastDrillIn = drillIn
       if (sliderEnabled()) rePlaceInFrame()

@@ -1,7 +1,7 @@
 /**
  * Wire-surface types the browser half consumes: the settings Remote faces and
  * the pure seam the effort editor needs. The compilation baseline is the
- * 0.1.7-alpha.1 kernel line; runtime probes retain the 0.1.5/0.1.6 settings
+ * 0.3.0 RC line. Runtime probes retain the 0.1.5/0.1.6 settings
  * scope and the older-kernel compat downgrade as fallbacks:
  * the browser talks to the generated Typert
  * `ctx.remote.settings` stub — `describe()` takes no argument, `mutate` takes
@@ -9,23 +9,18 @@
  * `{ok, value | error}` with refusals coded `settings/conflict` /
  * `settings/rejected` / `gateway/*`.
  *
- * The vocabulary views come from the official re-exports (`SettingsNamespaceView`
- * / `SettingsPathOpView` / `SettingsDescribeValue`; the model-directory types
- * from `@deepseek-ai/dsh-api-session-controller/types`), so a kernel change to
+ * The vocabulary views come from the official re-exports. As of 0.3.0 the
+ * settings controller owns the shared model catalog and the session controller
+ * still owns the selection. Import both as types so a kernel change to
  * those shapes shows up at typecheck rather than at runtime. The answer
- * envelope is declared structurally — the official `RemoteResult` folds the
- * typert-wide `RemoteErrorDetailsMap` merges, whose consumer-side declarations
- * live in the settings-controller package; pinning that package here would
- * widen the plugin's type graph for one refusal shape.
+ * envelope is declared structurally to keep refusal handling independent
+ * of Typert's application-wide `RemoteErrorDetailsMap` merges.
  *
  * @module dsh-better-reasoning-effort/types
  */
 
-import type {
-  ModelProviderGroup,
-  ModelReasoning,
-  ModelSelection,
-} from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelSelection } from '@deepseek-ai/dsh-api-session-controller/types'
+import type { ModelProviderGroup, ModelReasoning } from '@deepseek-ai/dsh-api-settings-controller/types'
 import type { SettingsDescribeValue, SettingsNamespaceView, SettingsPathOpView } from '@deepseek-ai/dsh-api-remotes/client'
 // Type-only: the per-session model directory service the composer slider
 // reads; the runtime instance is obtained through `ctx.get('modelDirectories')`,

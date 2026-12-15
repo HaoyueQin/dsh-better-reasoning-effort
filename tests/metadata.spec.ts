@@ -13,6 +13,7 @@
  */
 
 import { readFileSync, statSync } from 'node:fs'
+import { satisfies } from 'semver'
 import { describe, expect, it } from 'vitest'
 
 const root = new URL('../', import.meta.url)
@@ -22,10 +23,20 @@ const read = (path: string): string => readFileSync(new URL(path, root), 'utf8')
 const ICON_BYTE_LIMIT = 256 * 1024
 
 const manifest = JSON.parse(read('package.json')) as {
+  peerDependencies: Record<string, string>
   icon?: string
   exports?: Record<string, unknown>
   files?: readonly string[]
 }
+
+describe('desktop compatibility', () => {
+  it.each(['0.2.1-rc.2', '0.3.0-rc.1', '0.3.0-rc.2'])('accepts DSH %s on every kernel peer', version => {
+    // dsh-app-boot checks all DSH peers with prereleases enabled (issue #27).
+    const peers = Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
+    expect(peers.length).toBeGreaterThan(0)
+    for (const [name, range] of peers) expect(satisfies(version, range, { includePrerelease: true }), name).toBe(true)
+  })
+})
 
 describe('plugin display metadata', () => {
   it('declares an icon the published manifest also carries', () => {

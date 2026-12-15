@@ -22,26 +22,23 @@
  * one — are not the model menu, and the slider would replace their body
  * (issue #24).
  *
- * The popover's ROLE is shape-tolerant too: `menu` on every pane but the
- * 0.2.0-rc.2 model list, which swaps in `group` because its own list box
- * takes role="menu" (ModelSelect.tsx:484). There the menu rows identify the
- * popover instead -- see {@link isSeatPopup}.
+ * The model list (0.2.0-rc.2+) and detail panes (0.3.0+) use `group`
+ * where the root and effort panes use `menu`. See {@link isSeatPopup}.
  */
 
 /**
  * Whether an element is the seat's popover rather than some other linked or
  * grouped node.
  *
- * A role of `menu` is enough. A role of `group` is the 0.2.0-rc.2 model
- * list pane: the popover itself becomes a plain group, so the honest probe is
- * "does it carry menu rows?" — which also keeps unrelated groups (a settings
- * fieldset, the pane's inner sections' wrapper) from matching.
+ * DSH 0.3.0 marks the model menu even when a detail pane has no menu rows.
+ * Older group popovers still need rows to distinguish them from unrelated groups.
  */
 function isSeatPopup(element: HTMLElement): boolean {
   const role = element.getAttribute('role')
   if (role === 'menu') return true
   return role === 'group'
-    && element.querySelector('[role="menuitem"], [role="menuitemradio"]') !== null
+    && (element.hasAttribute('data-model-menu')
+      || element.querySelector('[role="menuitem"], [role="menuitemradio"]') !== null)
 }
 
 export function findModelMenu(doc: Document = document): HTMLElement | undefined {
