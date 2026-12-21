@@ -110,6 +110,27 @@ describe('the replica across the official panes', () => {
     })
   })
 
+  it('keeps the 0.3.0 team entry usable and yields to its detail pane', async () => {
+    await withAppliedMenu('root', async (menu) => {
+      menu.setAttribute('data-model-menu', '')
+      menu.insertAdjacentHTML('beforeend', '<button role="menuitem" data-model-menu-pane="agent-team">Teams</button>')
+      const team = menu.querySelector<HTMLButtonElement>('[data-model-menu-pane]')!
+      await waitFor(() => rootCells(menu)[0]?.style.display === 'none')
+      expect(team.style.display).toBe('')
+
+      for (const cell of rootCells(menu)) cell.remove()
+      menu.setAttribute('role', 'group')
+      menu.insertAdjacentHTML('beforeend', '<div><button role="switch">Team mode</button></div>')
+      const wrapper = menu.querySelector<HTMLElement>('[data-bre-slider]')!
+      await waitFor(() => wrapper.style.display === 'none')
+      expect(menu.querySelector('button[role="switch"]')).not.toBeNull()
+
+      replacePane(menu, 'root')
+      await waitFor(() => wrapper.style.display === '')
+      expect(menu.firstChild).toBe(wrapper)
+    })
+  })
+
   it('retires the replica while the rc.2 model list pane is open, then restores it', async () => {
     await withAppliedMenu('root', async (menu) => {
       await waitFor(() => menu.querySelector('[data-bre-slider="1"]') !== null)

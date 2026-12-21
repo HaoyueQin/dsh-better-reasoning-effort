@@ -6,11 +6,17 @@
 
 ## Support matrix
 
-Requires DeepSeek Harness **`0.1.5-alpha.1` or later** (the `0.1.5`–`0.2.1` kernel release lines; peer ranges `@deepseek-ai/dsh-api-remotes@^0.1.5-alpha.1 || ^0.1.6-alpha.1 || ^0.1.7-alpha.1 || ^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.2.0-rc.2 || ^0.2.1-alpha.1`, `@deepseek-ai/dsh-settings@^0.1.5-alpha.1 || ^0.1.6-alpha.1 || ^0.1.7-alpha.1 || ^0.1.7-rc.1 || ^0.2.0-rc.1 || ^0.2.0-rc.2 || ^0.2.1-alpha.1`, `@deepseek-ai/schemastery@^3.18.0 || ^3.18.5-alpha.1`). The peer range is a per-line union rather than `>=0.1.5-alpha.1` because semver's prerelease exemption only covers the same `major.minor.patch` tuple — a `>=0.1.5-alpha.1` range matches no later prerelease line.
+Requires DeepSeek Harness **`0.1.5-alpha.1` or later** on the `0.1.5`–`0.1.7`, `0.2.0`–`0.2.1` and `0.3.0` lines. See the [manifest](../package.json) for the exact peer ranges. Both DSH peers include `^0.3.0-rc.1`. The previous `^0.2.1-alpha.1` range ends before the `0.3.0` release candidates.
 
 > **On an older DeepSeek Harness?** This release line targets `0.1.5-alpha` and later — the `0.1.2-rc` / `0.1.3-alpha` lines and earlier are **no longer supported**. Please upgrade Harness, or install an older plugin release that matches your kernel (for example `dsh-better-reasoning-effort@0.3.7` for the `0.1.2-rc` / `0.1.3-alpha` lines).
 
-Compiled and gated against `0.2.0-rc.2` and `0.2.1-alpha.2` (typecheck, the test suite and the full build all run against each line's official packages; the dev dependencies track the published `0.2.1-alpha.2` line). The most recent **live-kernel** runtime verification covers both lines — an isolated-instance pass on `0.2.1-alpha.2` and on `0.2.0-rc.2` (see the live re-check section below); before it, the last pass was `0.1.7-rc.2`.
+## 0.3.0-rc.1 and 0.3.0-rc.2 (issue #27)
+
+DSH checks every declared kernel peer at startup. The `0.3.0-rc.2` boot checker rejected both release candidates with the old manifest and accepted both with the updated manifest, without exemptions. The model catalog types now come from the settings controller. The selection still belongs to the session controller. Both imports are type-only.
+
+The Models page now puts the provider id in the open row's header, outside the editor. When the id equals the displayed name, the header shows only that name. The injector reads the exact id from that same row and keeps form actions scoped to the editor. In the composer, the slider leaves `data-model-menu-pane` buttons visible and hides itself on detail panes, including Agent teamwork.
+
+Both published RC package sets passed type checking, the test suite and the full build. An isolated `0.3.0-rc.2` web profile with a custom provider also passed a browser check. Changing the slider updated the session effort, opening and closing Agent teamwork hid and restored the slider, and the Models page saved and reloaded a default effort alongside the official reasoning levels. The packaged desktop app was not exercised.
 
 ## 0.1.5-rc.2 → 0.1.6-alpha.1
 

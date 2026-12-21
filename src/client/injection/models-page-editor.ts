@@ -1176,7 +1176,15 @@ function routeOfCard(
     return typed.length > 0 && !hasOwn(providers, typed) ? { route: typed, staged: true } : undefined
   }
   const title = card.querySelector<HTMLElement>('[class*="editorTitle"], [class*="rowName"]')?.textContent?.trim()
-  if (title === undefined || title.length === 0) return undefined
+  if (title === undefined || title.length === 0) {
+    // 0.3.0 moved the identity to a sibling of the editor. The open row
+    // omits editorRoute only when rowName is the route id itself. Look up
+    // that exact key so another provider's display name can never win.
+    const header = card.closest('[class*="rowCard"]')?.querySelector('[class*="rowHead"]')
+    const route = (header?.querySelector('[class*="editorRoute"]') ?? header?.querySelector('[class*="rowName"]'))
+      ?.textContent?.trim()
+    return route && hasOwn(providers, route) ? { route, staged: false } : undefined
+  }
   const byName = Object.entries(providers).find(([, profile]) => profile['displayName'] === title)
   if (byName !== undefined) return { route: byName[0], staged: false }
   // A provider that never set a display name resolves to its route key, and
