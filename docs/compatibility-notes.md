@@ -10,6 +10,12 @@ Requires DeepSeek Harness **`0.1.5-alpha.1` or later** on the `0.1.5`–`0.1.7`,
 
 > **On an older DeepSeek Harness?** This release line targets `0.1.5-alpha` and later — the `0.1.2-rc` / `0.1.3-alpha` lines and earlier are **no longer supported**. Please upgrade Harness, or install an older plugin release that matches your kernel (for example `dsh-better-reasoning-effort@0.3.7` for the `0.1.2-rc` / `0.1.3-alpha` lines).
 
+## 0.5.5
+
+This release ships the DSH 0.3.0 RC compatibility work from PR #28 together with the composer focus handoff that keeps the menu open when returning from the official model list.
+
+The `0.3.0-rc.1`, `rc.2` and `rc.4` package sets passed type checking, the 487-test suite and the full build; `rc.4` was also installed from the packed tarball into an isolated web profile. The `rc.4` browser pass covered the Models editor (row-header provider id, official reasoning levels alongside the default-effort pick, and persistence after save and reopen), a slider commit, the Agent Teams detail pane, and Escape/Shift+Tab returning from the official model list. The returned root pane keeps the menu open and focuses the visible replica model row; if that row is disabled during a selection, focus falls back to the menu itself. The packaged desktop app was not exercised.
+
 ## 0.3.0-rc.1 and 0.3.0-rc.2 (issue #27)
 
 DSH checks every declared kernel peer at startup. The `0.3.0-rc.2` boot checker rejected both release candidates with the old manifest and accepted both with the updated manifest, without exemptions. The model catalog types now come from the settings controller. The selection still belongs to the session controller. Both imports are type-only.

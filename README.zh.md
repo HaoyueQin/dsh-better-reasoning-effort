@@ -48,7 +48,7 @@
 
 ## 安装
 
-需要 DeepSeek Harness **`0.1.5-alpha.1` 或更高**，支持的版本线见[兼容性记录](docs/compatibility-notes.md)，包括桌面端 `0.3.0-rc.1` 和 `0.3.0-rc.2`。使用 `0.1.2-rc` 或 `0.1.3-alpha` 的用户请安装插件 `0.3.7`。
+需要 DeepSeek Harness **`0.1.5-alpha.1` 或更高**，支持的版本线见[兼容性记录](docs/compatibility-notes.md)，包括桌面端 `0.3.0` RC 版本线。使用 `0.1.2-rc` 或 `0.1.3-alpha` 的用户请安装插件 `0.3.7`。
 
 从 npm 安装（dsh 的 web profile 下）：
 
@@ -143,7 +143,7 @@ npm test            # vitest：知识库 / 推断 / 自动填充 / DOM 注入 / 
 npm run build       # lib/*.js + lib/client.js（module-loader bundle）
 ```
 
-锁文件使用 `0.3.0-rc.2`。已分别使用 `0.3.0-rc.1` 和 `0.3.0-rc.2` 官方包通过类型检查、全量测试和构建。运行验证详见[兼容性记录](docs/compatibility-notes.md)。
+锁文件使用 `0.3.0-rc.2`。已分别使用 `0.3.0-rc.1`、`rc.2` 和 `rc.4` 官方包通过类型检查、全量测试和构建；`rc.4` 另通过隔离 web profile 实测。详见[兼容性记录](docs/compatibility-notes.md)。
 
 ## 已知限制
 

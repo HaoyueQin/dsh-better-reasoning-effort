@@ -48,7 +48,7 @@ The auto-adapt knowledge base carries **65 curated entries across 15 vendors** (
 
 ## Install
 
-Requires DeepSeek Harness **`0.1.5-alpha.1` or later** on a [supported release line](docs/compatibility-notes.md), including desktop `0.3.0-rc.1` and `0.3.0-rc.2`. For the `0.1.2-rc` / `0.1.3-alpha` lines, use plugin `0.3.7`.
+Requires DeepSeek Harness **`0.1.5-alpha.1` or later** on a [supported release line](docs/compatibility-notes.md), including the desktop `0.3.0` RC line. For the `0.1.2-rc` / `0.1.3-alpha` lines, use plugin `0.3.7`.
 
 From npm, under the dsh web profile:
 
@@ -144,7 +144,7 @@ npm test            # vitest: knowledge / inference / autofill / DOM injection /
 npm run build       # lib/*.js + lib/client.js (module-loader bundle)
 ```
 
-The lockfile targets `0.3.0-rc.2`. Both `0.3.0-rc.1` and `0.3.0-rc.2` passed type checking, the test suite and the build. See [compatibility notes](docs/compatibility-notes.md) for runtime checks.
+The lockfile targets `0.3.0-rc.2`. The `0.3.0-rc.1`, `rc.2` and `rc.4` package sets passed type checking, the test suite and the build; an isolated `rc.4` web profile also passed a live check. See [compatibility notes](docs/compatibility-notes.md) for details.
 
 ## Known limitations
 
