@@ -151,6 +151,55 @@ describe('the replica across the official panes', () => {
     })
   })
 
+  it('moves focus from a hidden official root cell to the visible model row', async () => {
+    await withAppliedMenu('root', async (menu) => {
+      await waitFor(() => menu.querySelector('[data-bre-slider="1"]') !== null)
+      const wrapper = menu.querySelector<HTMLElement>('[data-bre-slider="1"]')!
+
+      replacePane(menu, 'model')
+      await waitFor(() => wrapper.style.display === 'none')
+      menu.querySelector<HTMLButtonElement>('[role="menuitemradio"]')!.focus()
+
+      // On Escape the official handler returns to the root pane and its effect
+      // focuses the newly rendered official Model cell before the plugin's
+      // MutationObserver reconcile runs. In a real browser, hiding that focused
+      // cell drops focus to <body>; the shell's onBlur reads that as leaving
+      // the seat and closes the menu.
+      replacePane(menu, 'root')
+      const modelCell = rootCells(menu)[0]!
+      modelCell.focus()
+      expect(document.activeElement).toBe(modelCell)
+
+      await waitFor(() => wrapper.style.display === '' && modelCell.style.display === 'none')
+      expect(document.activeElement).toBe(wrapper.querySelector('.bre-model-row'))
+    })
+  })
+
+  it('falls back to the menu when the replica row is disabled on return', async () => {
+    await withAppliedMenu('root', async (menu) => {
+      await waitFor(() => menu.querySelector('[data-bre-slider="1"]') !== null)
+      const wrapper = menu.querySelector<HTMLElement>('[data-bre-slider="1"]')!
+      const replica = wrapper.querySelector<HTMLButtonElement>('.bre-model-row')!
+
+      replacePane(menu, 'model')
+      await waitFor(() => wrapper.style.display === 'none')
+      menu.querySelector<HTMLButtonElement>('[role="menuitemradio"]')!.focus()
+
+      // A model selection in flight disables the replica row. Returning to
+      // root must still keep focus inside the menu instead of hiding the
+      // focused official cell and letting the shell's onBlur close it.
+      replica.disabled = true
+      replacePane(menu, 'root')
+      const modelCell = rootCells(menu)[0]!
+      modelCell.focus()
+      expect(document.activeElement).toBe(modelCell)
+
+      await waitFor(() => wrapper.style.display === '' && modelCell.style.display === 'none')
+      expect(document.activeElement).toBe(menu)
+      expect(menu.tabIndex).toBe(-1)
+    })
+  })
+
   it('retires the replica while the effort pane is open', async () => {
     await withAppliedMenu('effort', async (menu) => {
       await waitFor(() => menu.querySelector('[data-bre-slider="1"]') !== null)

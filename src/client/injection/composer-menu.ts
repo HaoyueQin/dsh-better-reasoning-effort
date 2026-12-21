@@ -197,7 +197,21 @@ export function createComposerMenu(deps: ComposerMenuDeps): ComposerMenuInjectio
       sliderMount.wrapper.style.display = 'none'
     } else {
       sliderMount.wrapper.style.display = ''
-      for (const cell of Array.from(menu.children).filter(isReplicatedCell)) {
+      const cells = Array.from(menu.children).filter(isReplicatedCell)
+      // Returning from a drill-in leaves the official shell's focus on the
+      // freshly rendered Model/Effort cell. Hide it only after handing focus
+      // to the visible replica: a focused node becoming display:none drops
+      // focus to <body>, which the shell's onBlur treats as leaving the seat
+      // and closes the menu. This mirrors the drill-in handoff above.
+      if (cells.some(cell => cell === document.activeElement || cell.contains(document.activeElement))) {
+        const replica = sliderMount.wrapper.querySelector<HTMLButtonElement>('.bre-model-row')
+        if (replica !== null && !replica.disabled) replica.focus({ preventScroll: true })
+        if (document.activeElement !== replica) {
+          menu.tabIndex = -1
+          menu.focus({ preventScroll: true })
+        }
+      }
+      for (const cell of cells) {
         if (!hiddenCellDisplays.has(cell)) hiddenCellDisplays.set(cell, cell.style.display)
         cell.style.display = 'none'
       }
