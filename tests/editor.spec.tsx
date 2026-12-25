@@ -6,13 +6,13 @@
  */
 
 // @vitest-environment jsdom
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import { act } from 'react'
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Root } from 'react-dom/client'
 import { EffortEditor, clearedCompatKeys, compatClearIntent, type EffortEditorProps } from '../src/client/EffortEditor.js'
-import type { SuggestReply, WriteEffortsReply, EffortEditorApi } from '../src/client/types.js'
+import type { OfficialLevelsResult, SuggestReply, WriteEffortsReply, EffortEditorApi } from '../src/client/types.js'
 import { en } from '../src/client/locales.js'
 import type { ReasoningEfforts } from '../src/knowledge.js'
 
@@ -806,7 +806,7 @@ describe('EffortEditor with the official reasoning-levels block', () => {
     expect(api.commit).toHaveBeenCalledWith('aliyun', 'qwen-max', { efforts: 'keep', defaultEffort: 'high' })
   })
 
-  it('auto-adapt applies only what the plugin still owns and reports the suggested levels', async () => {
+  it('reports the suggested levels when no way into the official control is offered', async () => {
     const api = baseApi()
     api.suggest.mockResolvedValue({
       ok: true,
@@ -827,5 +827,95 @@ describe('EffortEditor with the official reasoning-levels block', () => {
     expect(write['compat']).toMatchObject({ thinkingFormat: 'deepseek' })
     expect(write['input']).toEqual(['text', 'image'])
     expect(container.textContent).toContain(t('officialLevelsSuggest', { levels: 'off, high' }))
+  })
+
+  /** Let Auto-adapt answer with this ladder (knowledge-base confidence). */
+  function suggestLadder(api: ReturnType<typeof baseApi>, efforts: ReasoningEfforts | false): void {
+    api.suggest.mockResolvedValue({ ok: true, suggestion: { efforts, matched: true, source: 'demo', confidence: 'high' } } satisfies SuggestReply)
+  }
+
+  /** The official-control entry as the injector hands it to the editor. */
+  type Drive = (efforts: ReasoningEfforts | false) => Promise<OfficialLevelsResult>
+  const drive = (result: OfficialLevelsResult): Mock<Drive> => vi.fn<Drive>(async () => result)
+  const driven = (): Mock<Drive> => drive({ status: 'driven', unmet: [] })
+
+  it('enters the suggested ladder into the official control', async () => {
+    // Issue #26: on a row whose official block owns the declaration, the
+    // ladder lands IN that block — through its own controls, so the official
+    // draft is what the card's Save writes.
+    const api = baseApi()
+    suggestLadder(api, { off: null, high: 'high' })
+    const syncOfficialLevels = driven()
+    const { container } = await renderEditor(baseProps({ api, officialReasoning: true, syncOfficialLevels }))
+    await act(async () => { buttonByText(container, t('autoAdapt')).click() })
+    expect(syncOfficialLevels).toHaveBeenCalledWith({ off: null, high: 'high' })
+    expect(container.textContent).toContain(t('officialLevelsDriven'))
+    expect(container.textContent).toContain(t('appliedHint', { source: 'demo', confidence: t('confidence_high') }))
+    expect(container.textContent).not.toContain('Suggested levels')
+  })
+
+  it('names the values the official control could not take', async () => {
+    const api = baseApi()
+    suggestLadder(api, { off: 'none', high: 'high', max: 'max' })
+    const syncOfficialLevels = drive({ status: 'driven', unmet: ['off=none'] })
+    const { container } = await renderEditor(baseProps({ api, officialReasoning: true, syncOfficialLevels }))
+    await act(async () => { buttonByText(container, t('autoAdapt')).click() })
+    expect(container.textContent).toContain(t('officialLevelsDriven'))
+    expect(container.textContent).toContain(t('officialLevelsUnmet', { items: 'off=none' }))
+  })
+
+  it('falls back to the suggestion line when the official control cannot be driven', async () => {
+    const api = baseApi()
+    suggestLadder(api, { off: null, high: 'high' })
+    const syncOfficialLevels = drive({ status: 'unavailable' })
+    const { container } = await renderEditor(baseProps({ api, officialReasoning: true, syncOfficialLevels }))
+    await act(async () => { buttonByText(container, t('autoAdapt')).click() })
+    expect(syncOfficialLevels).toHaveBeenCalledWith({ off: null, high: 'high' })
+    expect(container.textContent).toContain(t('officialLevelsSuggest', { levels: 'off, high' }))
+    expect(container.textContent).not.toContain(t('officialLevelsDriven'))
+  })
+
+  it('closes the official control for a model that does not reason', async () => {
+    const api = baseApi()
+    suggestLadder(api, false)
+    const syncOfficialLevels = driven()
+    const { container } = await renderEditor(baseProps({
+      api, officialReasoning: true, syncOfficialLevels, efforts: { off: null, high: 'high' },
+    }))
+    await act(async () => { buttonByText(container, t('autoAdapt')).click() })
+    expect(syncOfficialLevels).toHaveBeenCalledWith(false)
+    expect(container.textContent).toContain(t('officialLevelsDriven'))
+    // No level is left to start the model at.
+    expect(container.querySelector(`select[aria-label^="${t('defaultEffortLabel')}"]`)).toBeNull()
+  })
+
+  it('offers the entered levels as default-effort picks before the card is saved', async () => {
+    // The stored ladder names low/medium/high; the suggestion replaces it in
+    // the official control, so the pick has to be able to name the new levels
+    // right away rather than after a save.
+    const api = baseApi()
+    suggestLadder(api, { off: null, high: 'high', max: 'max' })
+    const { container } = await renderEditor(baseProps({
+      api, officialReasoning: true, syncOfficialLevels: driven(), efforts: { low: 'low', medium: 'medium', high: 'high' },
+    }))
+    const picks = () => Array.from(
+      container.querySelector<HTMLSelectElement>(`select[aria-label^="${t('defaultEffortLabel')}"]`)!.options,
+      option => option.value,
+    )
+    expect(picks()).toEqual(['', 'low', 'medium', 'high'])
+    await act(async () => { buttonByText(container, t('autoAdapt')).click() })
+    expect(picks()).toEqual(['', 'off', 'high', 'max'])
+  })
+
+  it('still keeps the ladder out of its own writes while the official block is driven', async () => {
+    const api = baseApi()
+    suggestLadder(api, { off: null, high: 'high' })
+    const { container } = await renderEditor(baseProps({ api, officialReasoning: true, syncOfficialLevels: driven() }))
+    await act(async () => { buttonByText(container, t('autoAdapt')).click() })
+    // A suggestion of nothing but a ladder leaves this editor nothing to
+    // write: the ladder is the official draft's now, and no pending edit of
+    // the plugin's own remains.
+    expect(api.commit).not.toHaveBeenCalled()
+    expect(container.textContent).not.toContain(t('pendingSave'))
   })
 })

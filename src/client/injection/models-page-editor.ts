@@ -32,7 +32,8 @@ import { suggestEfforts, type CompatSuggestion, type InputModalities, type Reaso
 import { modelsOf, routeFactsOf, isRecord, usesModelOverrides } from '../../shared.js'
 import { sameEfforts } from '../effort.js'
 import { compatOf, createEditorApi, defaultEffortOf, effortsOf, inputOf, nameOf, providersOf, writeModelRows, type RowIntent } from '../ops.js'
-import type { EffortEditorApi, EffortWriteIntent, HeldWrite, RemoteApi, SettingsJoin } from '../types.js'
+import type { EffortEditorApi, EffortWriteIntent, HeldWrite, OfficialLevelsResult, RemoteApi, SettingsJoin } from '../types.js'
+import { driveOfficialReasoningLevels } from './official-reasoning.js'
 import { panelRoot } from './mount.js'
 
 export type { SettingsJoin }
@@ -178,10 +179,12 @@ export interface EditorMountProps {
   /**
    * Whether the official Models page owns reasoning levels for this row:
    * 0.2.1-alpha.4 renders its own Reasoning levels editor inside the
-   * disclosure. When true, the editor hides its ladder controls and never
-   * writes `reasoningEfforts`; the default pick, endpoint compatibility and
-   * Auto-adapt's non-ladder parts stay — again a CAPABILITY sniffed from the
-   * row DOM, never a kernel version.
+   * disclosure (every pi-ai route from 0.3.0 on, hand-declared and catalog
+   * alike). When true, the editor hides its ladder controls and never writes
+   * `reasoningEfforts` itself; Auto-adapt enters its ladder through the
+   * official control instead, while the default pick, endpoint compatibility
+   * and the suggestion's non-ladder parts stay — again a CAPABILITY sniffed
+   * from the row DOM, never a kernel version.
    */
   officialReasoning?: boolean
   /**
@@ -190,6 +193,13 @@ export interface EditorMountProps {
    * so Auto-adapt would otherwise leave the click with nothing to show.
    */
   syncOfficialInput?: (input: readonly string[]) => void
+  /**
+   * Enter a suggested ladder into the OFFICIAL Reasoning levels control. The
+   * same split as `syncOfficialInput`: the injector owns the DOM call (bound
+   * to this row's disclosure), and the editor only decides WHEN — an
+   * Auto-adapt that carried a ladder, on a row `officialReasoning` owns.
+   */
+  syncOfficialLevels?: (efforts: ReasoningEfforts | false) => Promise<OfficialLevelsResult>
   api: EffortEditorApi
   readOnly: boolean
   t: (key: string, params?: Record<string, string | number>) => string
@@ -1513,6 +1523,7 @@ export function reconcile(root: HTMLElement, deps: InjectorDeps, state: ScanStat
         officialInputTypes: officialInputTypesOf(target.container),
         officialReasoning: officialReasoningOf(target.container),
         syncOfficialInput: (input: readonly string[]) => { syncOfficialInputTypes(target.container, input) },
+        syncOfficialLevels: (efforts) => driveOfficialReasoningLevels(target.container, efforts),
         api: createEditorApi(
           deps.api,
           undefined,

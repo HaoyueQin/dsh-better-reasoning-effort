@@ -31,7 +31,7 @@ import {
 } from './effort.js'
 import { defaultWireRisk } from './wire-preview.js'
 import { suggestEfforts } from '../knowledge.js'
-import type { EffortEditorApi } from './types.js'
+import type { EffortEditorApi, OfficialLevelsResult } from './types.js'
 
 /** Thousands-grouped token counts, matching the official capacity inputs. */
 const COUNT = new Intl.NumberFormat('en-US')
@@ -101,11 +101,18 @@ export interface EffortEditorProps {
    * Whether the official Models page owns reasoning levels for this row (the
    * 0.2.1-alpha.4 `ModelReasoningEfforts` block was sniffed in the disclosure).
    * True hides the ladder controls and keeps `reasoningEfforts` out of every
-   * write: the official editor is the single ladder surface, while this editor
-   * still sets the default level, endpoint compatibility and Auto-adapt's
-   * non-ladder parts.
+   * write: the official editor is the single ladder surface. Auto-adapt then
+   * enters its ladder THERE through {@link syncOfficialLevels} (issue #26),
+   * while this editor still sets the default level, endpoint compatibility and
+   * the suggestion's other parts.
    */
   officialReasoning?: boolean
+  /**
+   * Enter a suggested ladder into the official Reasoning levels control. The
+   * injector owns the DOM call; the editor only decides WHEN — an Auto-adapt
+   * that carried a ladder, on a row the official block owns.
+   */
+  syncOfficialLevels?: (efforts: ReasoningEfforts | false) => Promise<OfficialLevelsResult>
   /** The write seam (settings.mutate plus the suggestion engine). */
   api: EffortEditorApi
   /** Read-only (settings document not writable). */
@@ -197,8 +204,8 @@ function sameModality(draft: DraftModality, stored: InputModalities | undefined)
 
 /**
  * The suggested ladder as one line: a bare level sends nothing, a level whose
- * wire spelling differs reads `level=wire`. Used where the plugin cannot write
- * the ladder and can only report it.
+ * wire spelling differs reads `level=wire`. Used where the official control
+ * could not be driven and the ladder can only be reported.
  */
 function effortSummary(efforts: ReasoningEfforts | false): string {
   if (efforts === false) return 'false'
@@ -213,7 +220,7 @@ function effortSummary(efforts: ReasoningEfforts | false): string {
  * checkboxes, the modality toggle, the auto-adapt action, and the
  * apply/reset actions that own both sections.
  */
-export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName, efforts: initialEfforts, input: initialInput, compat: initialCompat, defaultEffort: initialDefaultEffort, index, staged = false, officialInputTypes = false, officialReasoning = false, syncOfficialInput, api, readOnly, t }: EffortEditorProps): ReactNode {
+export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName, efforts: initialEfforts, input: initialInput, compat: initialCompat, defaultEffort: initialDefaultEffort, index, staged = false, officialInputTypes = false, officialReasoning = false, syncOfficialInput, syncOfficialLevels, api, readOnly, t }: EffortEditorProps): ReactNode {
   const [draft, setDraft] = useState<DraftLevels>(() => draftFrom(initialEfforts))
   const [modality, setModality] = useState<DraftModality>(() => modalityFrom(initialInput))
   // The per-model default-effort pick (issue #4), as the level id or '' for
@@ -225,6 +232,9 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
   const [suggested, setSuggested] = useState<ReasoningEfforts | false | undefined>(undefined)
   const [suggestedSource, setSuggestedSource] = useState('')
   const [suggestedConfidence, setSuggestedConfidence] = useState<'high' | 'medium' | 'low'>('low')
+  // How the last Auto-adapt's ladder fared in the official Reasoning levels
+  // control (issue #26): entered there, or only reportable.
+  const [levelsOutcome, setLevelsOutcome] = useState<OfficialLevelsResult | undefined>(undefined)
   // The compat block the applied suggestion carries, kept in a REF on purpose:
   // it describes the wire format, not the level set, so level/image tweaks must
   // NOT clear it -- markDirty() resets the user-facing draft context, and a
@@ -317,8 +327,14 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
     }
     return JSON.stringify(pick(compatDraft())) !== JSON.stringify(pick(initialCompat))
   }
-  // The declared levels of this draft: the pick's value domain.
-  const armedLevels = LEVEL_ORDER.filter(level => draft[level].on)
+  // The declared levels of this draft: the pick's value domain. On a row the
+  // official block owns, the ladder Auto-adapt just entered THERE is what the
+  // model declares from now on — the stored one is stale until the card is
+  // saved, and cannot be named by the pick in the meantime.
+  const enteredLevels = officialReasoning && suggested !== undefined
+    ? LEVEL_ORDER.filter(level => suggested !== false && suggested[level] !== undefined)
+    : undefined
+  const armedLevels = enteredLevels ?? LEVEL_ORDER.filter(level => draft[level].on)
   const defaultEffortIntent = defaultEffort === (initialDefaultEffort ?? '')
     ? undefined
     : defaultEffort === '' ? null : defaultEffort
@@ -349,6 +365,7 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
     setSuggestedSource('')
     setSuggestedConfidence('low')
     setSuggestedInputSource(undefined)
+    setLevelsOutcome(undefined)
     // appliedCompatRef deliberately SURVIVES this (see its declaration) --
     // the commit still has to write the applied suggestion's compat bytes.
     // Reference capacities SURVIVE tweaks too: they are read-only context about
@@ -495,12 +512,17 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
       contextWindow?: number
       maxTokens?: number
     },
+    /**
+     * How the suggestion's ladder fared in the official control, on a row
+     * that has one: entered, or not. Absent everywhere else.
+     */
+    official?: OfficialLevelsResult,
   ): void => {
     markDirty()
     const nextDraft = draftFrom(parts.efforts)
-    // The official block owns the ladder here: the stored draft stays put, so
-    // the default pick keeps naming the stored levels, and the suggestion is
-    // reported instead of written (commitPending forces 'keep').
+    // The official block owns the ladder here, and the ladder went into that
+    // block itself (see autoAdapt): the stored draft stays put and every write
+    // below forces 'keep', so this editor reports the ladder, never writes it.
     if (!officialReasoning) setDraft(nextDraft)
     // The suggestion's own modality, when it carries one; else the draft's.
     const nextModality = parts.input === undefined ? modality : modalityFrom(parts.input)
@@ -515,6 +537,7 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
     setSuggested(parts.efforts)
     setSuggestedSource(parts.source)
     setSuggestedConfidence(parts.confidence)
+    setLevelsOutcome(official)
     appliedCompatRef.current = parts.compat
     setSuggestedInputSource(parts.inputSource)
     setReferenceContext(parts.contextWindow)
@@ -547,7 +570,13 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
         setMessage({ kind: 'error', text: reply.error === 'no-suggestion' ? t('noSuggestion') : reply.error })
         return
       }
-      applySuggestion(reply.suggestion)
+      // The official block owns the ladder: the suggestion is entered THERE,
+      // through its own controls, before anything is reported — a user who
+      // then edits the block is editing what Auto-adapt left, not racing it.
+      const official = officialReasoning && syncOfficialLevels !== undefined
+        ? await syncOfficialLevels(reply.suggestion.efforts)
+        : undefined
+      applySuggestion(reply.suggestion, official)
     } catch (error) {
       setMessage({ kind: 'error', text: t('writeError', { message: String(error) }) })
     } finally {
@@ -572,6 +601,7 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
     setSuggested(undefined)
     setSuggestedSource('')
     setSuggestedConfidence('low')
+    setLevelsOutcome(undefined)
     appliedCompatRef.current = undefined
     setSuggestedInputSource(undefined)
     setReferenceContext(undefined)
@@ -789,10 +819,23 @@ export function EffortEditor({ route, routeApi, routeBaseURL, modelId, modelName
       {suggested !== undefined ? (
         <div className="bre-suggestion">
           <p className="bre-effort-note">
-            {officialReasoning
+            {officialReasoning && levelsOutcome?.status !== 'driven'
               ? t('officialLevelsSuggest', { levels: effortSummary(suggested) })
               : t('appliedHint', { source: suggestedSource, confidence: t('confidence_' + suggestedConfidence) })}
           </p>
+          {/* The ladder now lives in the official draft: this says where it
+              went and that the official card's Save is what writes it, and
+              names whatever the control could not take rather than dropping
+              it. Reset does not reach into the official block — the card's own
+              Cancel is what discards it. */}
+          {officialReasoning && levelsOutcome?.status === 'driven' ? (
+            <>
+              <p className="bre-effort-note">{t('officialLevelsDriven')}</p>
+              {levelsOutcome.unmet.length === 0
+                ? null
+                : <p className="bre-effort-note">{t('officialLevelsUnmet', { items: levelsOutcome.unmet.join(', ') })}</p>}
+            </>
+          ) : null}
           {suggestedInputSource === undefined
             ? null
             : (
