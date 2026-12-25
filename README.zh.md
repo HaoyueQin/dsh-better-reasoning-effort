@@ -147,7 +147,7 @@ npm test            # vitest：知识库 / 推断 / 自动填充 / DOM 注入 / 
 npm run build       # lib/*.js + lib/client.js（module-loader bundle）
 ```
 
-锁文件使用 `0.3.0-rc.2`。已分别使用 `0.3.0-rc.1`、`rc.2` 和 `rc.4` 官方包通过类型检查、全量测试和构建；`rc.4` 另通过隔离 web profile 实测。详见[兼容性记录](docs/compatibility-notes.md)。
+锁文件使用 `0.3.0-rc.2`。已分别使用 `0.3.0-rc.1`、`rc.2` 和 `rc.4` 官方包通过类型检查、全量测试和构建；`rc.4` 与 `rc.5` 另通过隔离 web profile 实测。详见[兼容性记录](docs/compatibility-notes.md)。
 
 ## 已知限制
 

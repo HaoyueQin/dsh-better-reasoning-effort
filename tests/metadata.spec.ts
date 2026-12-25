@@ -30,7 +30,7 @@ const manifest = JSON.parse(read('package.json')) as {
 }
 
 describe('desktop compatibility', () => {
-  it.each(['0.2.1-rc.2', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.4'])('accepts DSH %s on every kernel peer', version => {
+  it.each(['0.2.1-rc.2', '0.3.0-rc.1', '0.3.0-rc.2', '0.3.0-rc.4', '0.3.0-rc.5'])('accepts DSH %s on every kernel peer', version => {
     // dsh-app-boot checks all DSH peers with prereleases enabled (issue #27).
     const peers = Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
     expect(peers.length).toBeGreaterThan(0)

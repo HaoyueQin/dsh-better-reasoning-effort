@@ -10,9 +10,7 @@ Requires DeepSeek Harness **`0.1.5-alpha.1` or later** on the `0.1.5`–`0.1.7`,
 
 > **On an older DeepSeek Harness?** This release line targets `0.1.5-alpha` and later — the `0.1.2-rc` / `0.1.3-alpha` lines and earlier are **no longer supported**. Please upgrade Harness, or install an older plugin release that matches your kernel (for example `dsh-better-reasoning-effort@0.3.7` for the `0.1.2-rc` / `0.1.3-alpha` lines).
 
-## Issue #26 — Auto-adapt enters the ladder in the official Reasoning levels block
-
-Unreleased.
+## 0.5.6 (issue #26)
 
 On a row that ships the official `ModelReasoningEfforts` block, Auto-adapt had stood down to a one-line suggestion since 0.5.4. The official switch hands out a generic ladder when it is first turned on — `off` / `low` / `medium` / `high` on the 0.2.1 line, `low` / `medium` / `high` since upstream's 2026-12-03 change — which is not what the model takes, and the plugin offered no way to replace it but typing the rows by hand. From `0.3.0-rc.1` that is every pi-ai row: `ProviderEditor` passes the route's levels for catalog providers too (`ProviderEditor.tsx:278-279` on the `0.3.0-rc.5` tree), where `0.2.1-rc.5` had gated them on hand-declared routes alone (`:227-232`). On current kernels Auto-adapt could therefore not set a ladder anywhere.
 

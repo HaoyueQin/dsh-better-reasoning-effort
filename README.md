@@ -148,7 +148,7 @@ npm test            # vitest: knowledge / inference / autofill / DOM injection /
 npm run build       # lib/*.js + lib/client.js (module-loader bundle)
 ```
 
-The lockfile targets `0.3.0-rc.2`. The `0.3.0-rc.1`, `rc.2` and `rc.4` package sets passed type checking, the test suite and the build; an isolated `rc.4` web profile also passed a live check. See [compatibility notes](docs/compatibility-notes.md) for details.
+The lockfile targets `0.3.0-rc.2`. The `0.3.0-rc.1`, `rc.2` and `rc.4` package sets passed type checking, the test suite and the build; an isolated `rc.4` and an isolated `rc.5` web profile also passed a live check. See [compatibility notes](docs/compatibility-notes.md) for details.
 
 ## Known limitations
 
