@@ -15,36 +15,36 @@
 
 [English](README.md) | **中文**
 
-在 DeepSeek Harness 中为**第三方模型**编辑思考强度**与输入模态**——直接在官方「模型」页的编辑卡内完成；另有一个 Composer 官方模型菜单内的思考强度快捷滑块（改编自 [HanaAyane 的 dsh-reasoning-effort](https://github.com/HanaAyane/dsh-reasoning-effort)，见[致谢](#致谢)）。
+在 DeepSeek Harness 中为**第三方模型**配好推理等级**与输入类型**——一键从内置模型知识库填进官方「模型」页的控件；另有一个 Composer 官方模型菜单内的思考强度快捷滑块（改编自 [HanaAyane 的 dsh-reasoning-effort](https://github.com/HanaAyane/dsh-reasoning-effort)，见[致谢](#致谢)）。
 
 <p align="center">
   <img src="docs/demo-zh.svg" alt="演示" width="640">
 </p>
 
 <p align="center">
-  <img src="assets/models-page-effort-editor.png" alt="官方「模型」页模型行展开区内注入的思考强度编辑器" width="720">
+  <img src="assets/models-page-effort-editor.png" alt="官方「模型」页的模型行在自动适配之后：官方「推理等级」各行填入 off / low / high / xhigh，「输入类型」勾选了图片，插件区块报告已填入的内容" width="620">
 </p>
 
 ## 为什么需要它
 
-`llm-pi-ai` 适配器原生支持每模型声明 `reasoningEfforts` 与 `input`，但官方「模型」页编辑卡刻意不暴露这两个字段。于是第三方模型在 Composer 里**没有思考档位选择器**，只有官方 DeepSeek API 能设思考强度，手工声明的模型被当作**纯文本**，想配置只能手写 `settings.yaml` 块。本插件把这两份配置能力都搬回 UI：官方模型编辑卡内直接编辑，加一键自动适配。
+`llm-pi-ai` 适配器接受每模型声明 `reasoningEfforts` 与 `input`，但没有任何东西告诉你第三方模型到底支持什么。当前内核的官方「模型」页有**「推理等级」**开关和**「输入类型」**复选框，而开关首次打开时给的是一份通用阶梯——`low` / `medium` / `high`，0.2.1 线另加 `off`——与模型本身毫无关系。在这些控件出现之前（「输入类型」在 `0.1.6-alpha.2`，「推理等级」在 `0.2.1-alpha.4`），这两个字段则完全够不着。无论哪种情况，未声明的第三方模型在 Composer 里**没有思考档位选择器**，手工声明的模型被当作**纯文本**；要声明就得读厂商文档、逐行手敲，或者手写 `settings.yaml` 块。本插件替你读文档：内置知识库给出档位、线上取值与模态，**自动适配直接通过官方控件本身把它们填进去**，由官方卡片自己的「保存」落盘。
 
 ## 特性
 
-- **官方页内注入** — 官方「模型」页每个模型行的展开区内出现「选项」编辑块（思考强度、输入模态、端点兼容），随卡片自身的**「保存」**统一提交；改动即时进入待写入，「取消」则与卡片字段一起丢弃。
-- **自动适配** — 一键填入推荐档位、线上取值与模态，来源是内置模型知识库（15 家厂商 108 个条目，见[支持的模型](docs/supported-models.md)）、线协议推断，以及对供应商原始 `/models` 列表的同源探测；每条建议标注置信度，参考容量以只读提示出现、自行照抄。
-- **自动填充** — 只有命中官方知识库的模型才会在启动时或会话中新增时自动补写（`autofill: false` / `modalityAutofill: false` 可关）；未知模型保持原样，需用户明确接受「自动适配」建议。
-- **三种意图** — 全不勾 = 取消声明（回到继承）；只勾 off = 禁用推理；勾选档位 = 写入声明。
+- **官方页内注入** — 官方「模型」页每个模型行的「模型选项」展开区内出现插件区块。行上带官方**「推理等级」**与**「输入类型」**控件时，自动适配直接驱动它们，区块只保留每模型默认档位与端点兼容项；没有这两个控件的内核上，区块自带档位网格与模态开关。所有改动随卡片自身的**「保存」**统一提交，**「取消」**则与卡片字段一起丢弃。
+- **自动适配** — 一键把推荐档位、线上取值与输入类型**填进官方控件**，方式与手动操作一致：打开开关，逐行改名、填值、增删，并勾选**「图片」**。来源是内置模型知识库（15 家厂商 108 个条目，见[支持的模型](docs/supported-models.md)）、线协议推断，以及对供应商原始 `/models` 列表的同源探测；每条建议标注置信度。控件写不进的值会被报告，绝不静默丢弃；参考容量以只读提示出现、自行照抄。
+- **自动填充** — 只有命中官方知识库的模型才会在启动时或会话中新增时自动补写（`autofill: false` / `modalityAutofill: false` 可关）；未知模型保持原样，直到你在它的行上点「自动适配」。
+- **三种意图（仅限没有官方区块的内核）** — 在插件自带的档位网格里：全不勾 = 取消声明（回到继承）；只勾 off = 禁用推理；勾选档位 = 写入声明。有官方区块时，它的开关与各行就是唯一的操作面：关掉开关并保存即回到继承。
 - **目录安全写入** — 使用 DSH 官方 `modelOverrides` 的路由保留已安装模型目录，只写入当前编辑模型的覆盖项。
 - **Composer 思考强度滑块** — 官方模型菜单的弹出体被替换为上游风格的档位滑块（拖动 / 键盘，乐观提交、被拒回滚），附一行模型条目打开官方模型列表；右下角触发钮保持原样。切换模型会通过会话记忆链沿用你的档位（issue #4 的每模型默认档跨会话优先）。
-- **每模型默认思考强度** — 模型行上的「默认思考强度」选择器，存在设置文档里，每个新会话打开该模型即用它。
+- **每模型默认思考强度** — 模型行上的「默认思考强度」选择器，存在设置文档里，每个新会话打开该模型即用它。候选就是该行声明的档位——包括自动适配刚填进去、卡片尚未保存的那些。
 - **请求头与 User-Agent** — 提供商卡片内编辑官方的 `headers` 字段（掩码显示、路径合并、随卡片保存），并在 fetch 层按 origin 精确接管 `user-agent` 的覆盖（官方适配器保留该名称）；同源 `/models` 探测一并覆盖，冲突时提示而不猜。
-- **防御式注入** — 一切锚定官方页 DOM；官方升级改变结构时注入自动暂停，官方页不受影响。
+- **防御式注入** — 一切锚定官方页 DOM；官方升级改变结构时注入自动暂停，官方页不受影响。推理等级的驱动同样如此：驱动不了的区块原样保留，改为显示建议文本。
 - 双语文案（中文 / English）。
 
 ## 支持的模型
 
-自动适配知识库内置 **15 家厂商 108 个条目**（DeepSeek、OpenAI、Anthropic Claude、Gemini、Grok、Qwen、GLM、Kimi、Mistral、MiniMax、MiMo、豆包、混元、阶跃、文心——2026-08/09 与 2026-12-26 逐条对照官方文档复核，含视觉变体与无档位控制家族）。完整表格——匹配写法、档位 → 线上取值阶梯、默认档、模态、参考容量——见 **[docs/supported-models.md](docs/supported-models.md)**（由 [`src/knowledge.ts`](src/knowledge.ts) 生成，代码是权威数据源）。未列出的模型不会被自动填充；用户仍可手动审核低置信度的「自动适配」建议。
+自动适配知识库内置 **15 家厂商 108 个条目**（DeepSeek、OpenAI、Anthropic Claude、Gemini、Grok、Qwen、GLM、Kimi、Mistral、MiniMax、MiMo、豆包、混元、阶跃、文心——2026-08/09 与 2026-12-26 逐条对照官方文档复核，含视觉变体与无档位控制家族）。完整表格——匹配写法、档位 → 线上取值阶梯、默认档、模态、参考容量——见 **[docs/supported-models.md](docs/supported-models.md)**（由 [`src/knowledge.ts`](src/knowledge.ts) 生成，代码是权威数据源）。未列出的模型不会被自动填充；自动适配仍会为它们给出按路由协议推断的低置信度阶梯（`off` / `low` / `medium` / `high`；连协议都未知时为 `low` / `medium` / `high`），保存前请核对。
 
 ## 安装
 
@@ -86,16 +86,15 @@ dsh plugin --profile web add link:D:/Project/dsh-better-reasoning-effort
 
 ## 使用
 
-1. 在官方「模型」页配置第三方供应商（API Key 等）。
-2. 展开某个模型行：官方容量字段下方是编辑块。
-   - 勾选档位（off / minimal / low / medium / high / xhigh / max），填线上取值（如给 `high` 填 `ultra`，Composer 选 High 时网关收到 `ultra`）；
-   - 在「输入模态」区勾选**图片输入**，声明模型接受什么；
-   - 点「自动适配」填推荐档位与模态——参考容量以只读提示出现，可自行照抄进官方输入框；
-   - 改动**即时进入待写入**，点卡片自身的**「保存」**时一并落盘；**「取消」**（或刷新）则与卡片字段一起丢弃。
-3. 协议兼容时，底部会出现「端点兼容」分区——`openai-completions` 上设思考预算字段 / vLLM 优先级，`openai-responses` 上设 `max_output_tokens` 的处理方式。
-4. 全不勾 + 保存 = 取消声明（回到继承）；只勾 off + 保存 = 禁用推理（`false`）；模态行「清除声明」+ 保存 = 回到继承提供方默认。
+1. 在官方「模型」页配置第三方供应商（API Key 等），点它的**「编辑」**。
+2. 点行尾箭头展开某个模型行（**「模型选项」**）：
+   - 点「思考强度」区块里的**「自动适配」**。官方**「推理等级」**开关打开，各行填入该模型的档位与 API 参数值（如 `off` / `low` / `high` / `xhigh`）；模型支持图片时，**「输入类型」**里的**「图片」**被勾选。参考容量以只读提示出现，可自行照抄进官方输入框；
+   - 需要微调就在官方控件里改——档位下拉、「API 参数值」输入框、「添加档位」与删除按钮——并为新会话选一个**「默认思考强度」**；
+   - 任何改动都处于**待写入**状态，点卡片自身的**「保存」**时一并落盘；**「取消」**（或刷新）则与卡片字段一起丢弃。
+3. 协议兼容时会出现「端点兼容」分区——`openai-completions` 上设思考预算字段 / vLLM 优先级，`openai-responses` 上设 `max_output_tokens` 的处理方式。
+4. 想撤销阶梯，把官方**「推理等级」**开关关掉并保存，模型即回到继承。没有官方区块的内核上则由插件自带的档位网格承担——全不勾 + 保存 = 取消声明；只勾 off + 保存 = 禁用推理（`false`）；模态行「清除声明」+ 保存 = 回到继承提供方默认。
 
-声明后的模型在 Composer 里立即可选思考强度；声明了图片输入的模型可以端到端传附件。
+保存后的档位在 Composer 里立即可选；声明了图片输入的模型可以端到端传附件。
 
 ## 配置
 
@@ -121,18 +120,23 @@ Browser (lib/client.js)                  Host (lib/index.js)
 │   MutationObserver on the models page      settings/document-updated →
 │   → mounts EffortEditor in each            invalidates the host cache;
 │     model row's disclosure                 browser idle pass fills models
+│   → sniffs the official Input-types     (knowledge base + inference)
+│     and Reasoning-levels controls
 ├─ Composer injection
 │   MutationObserver on the document
 │   → ComposerSlider (root pane)
-├─ EffortEditor (React component)             (knowledge base + inference)
-│   level checkboxes / wire values /
-│   input-modality toggle /
+├─ EffortEditor (React component)
+│   default effort / endpoint compatibility /
 │   auto-adapt (zoned suggestions) / committed with the card's Save
+│   └─ drives the official controls on rows that ship them:
+│       Input-types checkboxes · Reasoning-levels switch and rows
+│   └─ level checkboxes / wire values / modality toggle on older kernels
 │   └─ writes settings.mutate (llm-pi-ai)
 ```
 
 - `src/knowledge.ts` 的 `suggestEfforts()` 是知识库 + 推断引擎——host 与浏览器共用的纯函数。
 - `src/client/injection/models-page-editor.ts` 的 `reconcile()` 定位模型行并挂载编辑器；浏览器侧由 `src/client/index.ts` 组装，每个注入缝一个模块（`src/client/injection/`）。
+- `src/client/injection/official-reasoning.ts` 的 `driveOfficialReasoningLevels()` 把建议阶梯填进官方「推理等级」区块——每轮只做一个动作、动作前重读区块，因为它的行按位置标识。
 - `src/client/ops.ts` 的 `createEditorApi()` 经 `settings.mutate` 写声明，保留行上其他字段，版本冲突时重读并重试一次。
 
 ## 开发
@@ -149,7 +153,8 @@ npm run build       # lib/*.js + lib/client.js（module-loader bundle）
 
 - 注入依赖官方「模型」页的 DOM（aria-label / class）；官方升级可能让注入暂停直至适配——期间官方页不受影响。
 - 自动适配探测路由只应答**回环与 IP 字面量 host**（核心 `/api` 的 Host 白名单纪律、无 `trustedHosts` 旁路），且**从不跟随重定向**——只在 30x 后面列模型的网关拿不到端点证据，自动适配回退到知识库与协议推断。
-- `reasoningEfforts` 声明是建议——端点真正接受什么以它的文档为准，请在 UI 里微调；知识库不追求穷尽，没有档位阶梯的家族不设条目。
+- `reasoningEfforts` 声明是建议——端点真正接受什么以它的文档为准，请在 UI 里微调；知识库不追求穷尽，没有档位阶梯的家族不设条目。档位来自知识库而非端点的模型列表——列表能说明模型是否会推理，给不出它支持哪些档。
+- 官方**「推理等级」**控件接受什么，是按页面实况读出的能力，而不是按版本号判断。`0.3.0-rc.5` 及更早的内核上 off 行不填 API 参数值，带取值的 off（如 DeepSeek 的 `none`；知识库 98 条阶梯里有 25 条）会不带值写入并在报告中点名；pi-ai 的 Gemini 路由固定五档、值即档位名，没有 off 与 max。这些情况按最接近的方式填写并报告——见[兼容性记录](docs/compatibility-notes.md)。
 - 端点兼容开关刻意永不自动填充：它们描述的是网关行为而非模型能力。
 - 模态词汇跟随 pi-ai 核心（当前 `text` / `image`）；更宽的网关支持（PDF / 音频 / 视频）按家族记录在案，核心词汇扩充前声明不了是设计使然。
 - 命名启发式的模态建议（视觉风味 id）刻意标注低置信度，使用前请核对。
