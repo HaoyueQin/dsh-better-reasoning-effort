@@ -235,6 +235,27 @@ export type SuggestReply =
     }
   | { ok: false; error: string }
 
+/**
+ * How driving a row's official Reasoning levels block ended (issue #26). On a
+ * row that ships that block it is the single ladder surface, so Auto-adapt
+ * enters its suggestion there instead of writing `reasoningEfforts` behind the
+ * official card's back.
+ */
+export type OfficialLevelsResult =
+  | {
+      /** The block now holds the suggestion, or the closest set it accepts. */
+      status: 'driven'
+      /**
+       * Suggested values the block could not take, as `level` or `level=wire`
+       * in escalation order: an Off API value on a kernel that fixes it, a
+       * level the route's protocol cannot declare. The declaration stands
+       * without them.
+       */
+      unmet: readonly string[]
+    }
+  /** Nothing was entered and the block was left as it was. */
+  | { status: 'unavailable' }
+
 /** Route facts a not-yet-saved (create card) route can supply for inference. */
 export interface StagedRouteFacts {
   /** Wire protocol as typed into the create card. */

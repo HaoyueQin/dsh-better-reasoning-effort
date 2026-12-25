@@ -326,6 +326,34 @@ describe('reconcile', () => {
     expect(boxes[1]!.checked).toBe(true)
   })
 
+  it('hands the editor a way to drive the official reasoning-levels block of its own row', async () => {
+    // Auto-adapt enters its ladder through the official control on rows that
+    // ship one (issue #26). The entry is bound to the row's own disclosure,
+    // exactly like the input-types one.
+    const deps = makeDeps()
+    const state = createScanState()
+    const root = buildModelsDom()
+    root.querySelectorAll('.modelAdvanced')[0]!.insertAdjacentHTML(
+      'beforeend',
+      `<div class="ModelsSection_modelReasoning__hash" role="group" aria-label="Reasoning levels 1">
+         <div class="ModelsSection_modelReasoningHead__hash">
+           <button type="button" role="switch" aria-checked="false" aria-label="Reasoning levels 1"></button>
+         </div>
+       </div>`,
+    )
+    await settle(() => reconcile(root, deps, state), state)
+    const props = vi.mocked(deps.mount).mock.calls[0]![1] as EditorMountProps
+    expect(props.officialReasoning).toBe(true)
+    expect(typeof props.syncOfficialLevels).toBe('function')
+    // The static approximation takes the click but never re-renders — the
+    // stall the driver gives up on, after flipping the switch exactly once.
+    let flips = 0
+    root.querySelector('[role="switch"]')!.addEventListener('click', () => { flips += 1 })
+    const result = await props.syncOfficialLevels!({ high: 'high' })
+    expect(flips).toBe(1)
+    expect(result).toEqual({ status: 'unavailable' })
+  })
+
   it('is idempotent: a second scan does not double-mount', async () => {
     const deps = makeDeps()
     const state = createScanState()
