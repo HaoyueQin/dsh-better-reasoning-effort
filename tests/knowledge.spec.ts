@@ -79,8 +79,8 @@ describe('matchKnowledgeBase', () => {
     expect(matchKnowledgeBase('Qwen/Qwen3.8-Flash-Next')?.id).toBe('qwen-3-8-flash-next')
     expect(matchKnowledgeBase('qwen3.8-flash')?.id).toBe('qwen-3-8')
     expect(matchKnowledgeBase('qwen3.8-max')?.id).toBe('qwen-3-8')
-    expect(matchKnowledgeBase('hy4-preview')?.id).toBe('hunyuan-hy4')
-    expect(matchKnowledgeBase('hy-4-preview')?.id).toBe('hunyuan-hy4')
+    expect(matchKnowledgeBase('hy4-preview')?.id).toBe('hunyuan-hy4-preview')
+    expect(matchKnowledgeBase('hy-4-preview')?.id).toBe('hunyuan-hy4-preview')
     expect(matchKnowledgeBase('hy3')?.id).toBe('hunyuan-hy3')
   })
 
@@ -146,6 +146,126 @@ describe('matchKnowledgeBase', () => {
     expect(matchKnowledgeBase('mimo-v2.6-pro')?.efforts).toEqual({ off: 'none', low: 'low', medium: 'medium', high: 'high' })
     // The new families must not capture MiniMax's ids.
     expect(matchKnowledgeBase('minimax-m3')?.id).toBe('minimax-m3')
+  })
+
+  it('matches the 2026-12-26 refresh (GPT-6.x, Claude 5.x, Gemini 4, Qwen4, GLM-5.4, K3.1, Hy4, Step 5, Doubao 2.x, MiniMax M4, Mistral 5, ERNIE 5.5)', () => {
+    // OpenAI GPT-6 family: the 6.2/6.3 lines reject none; 6.1 Sol rejects
+    // none/minimal; Terra, Luna and Sol keep none; all default to medium
+    // where the docs publish a default.
+    const astra63 = matchKnowledgeBase('gpt-6.3-astra')
+    expect(astra63?.id).toBe('openai-gpt-6-3-astra')
+    expect(astra63?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' })
+    expect(astra63?.efforts).not.toHaveProperty('off')
+    expect(astra63?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('gpt-6.2-sol')?.id).toBe('openai-gpt-6-2-sol')
+    expect(matchKnowledgeBase('gpt-6.2-sol')?.efforts).not.toHaveProperty('off')
+    expect(matchKnowledgeBase('gpt-6.2-astra')?.id).toBe('openai-gpt-6-2-astra')
+    expect(matchKnowledgeBase('gpt-6.1-terra')?.efforts).toEqual({ off: 'none', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' })
+    expect(matchKnowledgeBase('gpt-6.1-sol')?.efforts).not.toHaveProperty('off')
+    expect(matchKnowledgeBase('gpt-6.1-sol')?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('gpt-6-luna')?.efforts).toHaveProperty('off')
+    expect(matchKnowledgeBase('gpt-6-luna')?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('gpt-6-sol')?.id).toBe('openai-gpt-6-sol')
+    expect(matchKnowledgeBase('gpt-6-cyber')?.input).toEqual(['text', 'image'])
+    expect(matchKnowledgeBase('gpt-6.2-cyber')?.input).toEqual(['text'])
+    expect(matchKnowledgeBase('gpt-6.2-cyber')?.efforts).not.toHaveProperty('off')
+
+    // Anthropic 5.5 / 5.6 / 5.2 generations.
+    expect(matchKnowledgeBase('claude-fable-5-2')?.id).toBe('anthropic-claude-5-2')
+    expect(matchKnowledgeBase('claude-mythos-5-2')?.id).toBe('anthropic-claude-5-2')
+    expect(matchKnowledgeBase('claude-fable-5-2')?.defaultEffort).toBe('high')
+    expect(matchKnowledgeBase('claude-opus-5-6')?.id).toBe('anthropic-claude-opus-5-6')
+    expect(matchKnowledgeBase('claude-opus-5-6')?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('claude-sonnet-5-6')?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('claude-sonnet-5-5')?.defaultEffort).toBe('high')
+    expect(matchKnowledgeBase('claude-haiku-5-5')?.id).toBe('anthropic-claude-haiku-5-5')
+    expect(matchKnowledgeBase('claude-haiku-5-5')?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' })
+    expect(matchKnowledgeBase('claude-opus-5-6')?.anthropicAdaptive).toBe(true)
+
+    // Google Gemini 4 and the 3.x / 2.5 specifics.
+    const carbon = matchKnowledgeBase('gemini-4-carbon')
+    expect(carbon?.id).toBe('google-gemini-4-carbon')
+    expect(carbon?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high' })
+    expect(carbon?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('gemini-4-neon')?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' })
+    expect(matchKnowledgeBase('gemini-helium')?.id).toBe('google-gemini-helium')
+    expect(matchKnowledgeBase('gemini-helium')?.efforts).toEqual({ minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' })
+    expect(matchKnowledgeBase('gemini-4-hydrogen')?.id).toBe('google-gemini-4-hydrogen')
+    expect(matchKnowledgeBase('gemini-4-argon')?.id).toBe('google-gemini-4-argon')
+    expect(matchKnowledgeBase('gemini-3.8-flash')?.efforts).not.toHaveProperty('minimal')
+    expect(matchKnowledgeBase('gemini-3.6-flash')?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('gemini-3.5-flash-lite')?.defaultEffort).toBe('minimal')
+    expect(matchKnowledgeBase('gemini-2.5-flash-lite')?.efforts).toHaveProperty('off', 'none')
+    expect(matchKnowledgeBase('gemini-2.5-flash-lite')?.defaultEffort).toBe('off')
+
+    // xAI: the 4.7 page now confirms high as default.
+    expect(matchKnowledgeBase('grok-4.7')?.defaultEffort).toBe('high')
+
+    // Mistral 5 (Dec 17) and Large 4 (Oct 5).
+    expect(matchKnowledgeBase('mistral-5-flash')?.id).toBe('mistral-5')
+    expect(matchKnowledgeBase('mistral-5-nano')?.efforts).toEqual({ low: 'low', high: 'high', max: 'max' })
+    expect(matchKnowledgeBase('mistral-5-nano')?.defaultEffort).toBe('high')
+    expect(matchKnowledgeBase('mistral-large-4')?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high' })
+    expect(matchKnowledgeBase('mistral-large-4')?.defaultEffort).toBe('high')
+
+    // Qwen4 (Max + 35B-A3B) and GLM-5.4 / FlashX.
+    expect(matchKnowledgeBase('qwen4-max')?.id).toBe('qwen-4')
+    expect(matchKnowledgeBase('qwen4-max')?.efforts).toEqual({ off: null, low: 'low', high: 'high', xhigh: 'xhigh' })
+    expect(matchKnowledgeBase('qwen4-max')?.defaultEffort).toBe('high')
+    expect(matchKnowledgeBase('qwen4-35b-a3b')?.id).toBe('qwen-4')
+    expect(matchKnowledgeBase('qwen3.7-plus')?.id).toBe('qwen-3-7')
+    expect(matchKnowledgeBase('qwen3.6-plus')?.efforts).toEqual({ off: null, high: 'high' })
+    expect(matchKnowledgeBase('glm-5.4')?.id).toBe('glm-5-4')
+    expect(matchKnowledgeBase('glm-5.4')?.efforts).toEqual({ low: 'low', high: 'high', max: 'max' })
+    expect(matchKnowledgeBase('glm-5.4')?.defaultEffort).toBe('max')
+    expect(matchKnowledgeBase('glm-5.4')?.input).toEqual(['text', 'image'])
+    expect(matchKnowledgeBase('glm-5.3-flashx')?.id).toBe('glm-5-3-flash')
+    expect(matchKnowledgeBase('glm-5.3-flashx-legal')?.id).toBe('glm-5-3-flash')
+
+    // Kimi K3.1 Pro shares the K3 contract.
+    expect(matchKnowledgeBase('kimi-k3.1-pro')?.id).toBe('kimi-k3')
+    expect(matchKnowledgeBase('kimi-k3.1-pro-highspeed')?.id).toBe('kimi-k3')
+    expect(matchKnowledgeBase('kimi-k3.1-pro')?.defaultEffort).toBe('max')
+
+    // Hunyuan Hy4 GA / Flash / 4.1 Flash and the text-only preview.
+    expect(matchKnowledgeBase('hy4')?.id).toBe('hunyuan-hy4')
+    expect(matchKnowledgeBase('hy4')?.input).toEqual(['text', 'image'])
+    expect(matchKnowledgeBase('hy4-flash')?.id).toBe('hunyuan-hy4-flash')
+    expect(matchKnowledgeBase('Hy4.1-flash')?.id).toBe('hunyuan-hy4-flash')
+    expect(matchKnowledgeBase('hy4-preview')?.input).toEqual(['text'])
+    expect(matchKnowledgeBase('hy4')?.efforts).toEqual({ off: 'no_think', high: 'high' })
+
+    // StepFun Step 5 GA takes five levels; Preview stays at three.
+    expect(matchKnowledgeBase('step-5')?.id).toBe('step-5')
+    expect(matchKnowledgeBase('step-5')?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' })
+    expect(matchKnowledgeBase('step-5-preview')?.id).toBe('step-5-preview')
+    expect(matchKnowledgeBase('step-5-preview')?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high' })
+
+    // Doubao Seed 2.x generations split by ladder and default.
+    expect(matchKnowledgeBase('doubao-seed-2-2-turbo-261215')?.id).toBe('doubao-seed-2-2')
+    expect(matchKnowledgeBase('doubao-seed-2-2-turbo-261215')?.efforts).toEqual({ off: 'none', low: 'low', high: 'high', max: 'max' })
+    expect(matchKnowledgeBase('doubao-seed-2-2-turbo-261215')?.defaultEffort).toBe('high')
+    expect(matchKnowledgeBase('doubao-seed-evolving')?.id).toBe('doubao-seed-2-2')
+    expect(matchKnowledgeBase('doubao-seed-2-1-pro-260915')?.id).toBe('doubao-seed-2-1')
+    expect(matchKnowledgeBase('doubao-seed-2-1-pro-260915')?.defaultEffort).toBe('high')
+    expect(matchKnowledgeBase('doubao-seed-2-0-lite-260428')?.id).toBe('doubao-seed-2-0')
+    expect(matchKnowledgeBase('doubao-seed-2-0-lite-260428')?.defaultEffort).toBe('medium')
+    expect(matchKnowledgeBase('doubao-seed-1-6')?.id).toBe('doubao')
+
+    // MiniMax M4 / M3.1-Flash: always thinking, five levels, default max.
+    expect(matchKnowledgeBase('MiniMax-M4')?.id).toBe('minimax-m4')
+    expect(matchKnowledgeBase('MiniMax-M4')?.efforts).toEqual({ low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' })
+    expect(matchKnowledgeBase('MiniMax-M4')?.efforts).not.toHaveProperty('off')
+    expect(matchKnowledgeBase('MiniMax-M4')?.defaultEffort).toBe('max')
+    expect(matchKnowledgeBase('MiniMax-M3.1-Flash')?.id).toBe('minimax-m3-1-flash')
+
+    // Baidu ERNIE 5.5 Flash Preview / 5.1 / Light-DT.
+    expect(matchKnowledgeBase('ernie-5.5-flash-preview')?.id).toBe('baidu-ernie-5-5')
+    expect(matchKnowledgeBase('ernie-5.5-flash-preview')?.efforts).toEqual({ off: null, low: 'low', medium: 'medium', high: 'high' })
+    expect(matchKnowledgeBase('ernie-5.5-flash-preview')?.compat?.thinkingFormat).toBe('qwen')
+    expect(matchKnowledgeBase('ernie-5.1')?.id).toBe('baidu-ernie-5-1')
+    expect(matchKnowledgeBase('ernie-5.1')?.efforts).toEqual({ off: null, high: 'high' })
+    expect(matchKnowledgeBase('ernie-light-dt-1.0')?.id).toBe('baidu-ernie-light-dt')
   })
 
   it('returns undefined for unknown models', () => {

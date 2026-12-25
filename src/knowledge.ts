@@ -207,22 +207,28 @@ export interface EffortSuggestion {
  * the model id (and display name). First match wins, longest pattern wins.
  *
  * Sources of truth (per family; DeepSeek / OpenAI / Anthropic re-checked
- * 2026-09 against their current official docs, the rest 2026-08): official API docs --
+ * 2026-12-26 against their current official docs, the rest 2026-08, then a
+ * full 2026-12-26 refresh pass over every vendor's official pages): official
+ * API docs --
  * api-docs.deepseek.com (news/pricing/thinking/vision/API reference),
  * developers.openai.com model pages + guides (platform.openai.com blocked;
  * Azure learn mirror cross-checked), platform.claude.com (effort page,
  * models overview, OpenAI-SDK compatibility page), ai.google.dev (thinking +
- * OpenAI-compat pages), docs.x.ai (model pages + reasoning capability),
- * docs.bigmodel.cn (thinking + model pages), platform.kimi.com (models /
- * use-thinking-models / use-reasoning-effort), platform.stepfun.com (model
- * pages + reasoning), docs.byteplus.com / volcengine ModelArk (deep
- * reasoning), cloud.baidu.com (Qianfan pricing/thinking model list),
- * plus first-party GitHub cards (openai/gpt-oss, mistralai/mistral-common,
- * Tencent-Hunyuan/Hy3, MiniMax-AI/MiniMax-M3) -- cross-checked against the
- * public OpenRouter catalog (input_modalities, supported_parameters) where
- * noted. Capacities are REFERENCE values: aggregators disagree, so the note
- * says so where the spread is wide, and families whose numbers stay contested
- * simply carry none.
+ * OpenAI-compat pages), docs.grok.com (model pages + reasoning capability;
+ * docs.x.ai now redirects there), docs.mistral.ai (models + reasoning),
+ * help.aliyun.com (Qwen model pages + deep-thinking + third-party model
+ * pages for StepFun/MiniMax/GLM), docs.bigmodel.cn (thinking + model pages),
+ * platform.kimi.com (models / use-thinking-models / use-reasoning-effort),
+ * platform.stepfun.com (model pages + reasoning), volcengine.com/ark
+ * (deep-thinking + model list), cloud.baidu.com (Qianfan deep-thinking),
+ * cloud.tencent.com (TokenHub), plus first-party GitHub/HuggingFace cards
+ * (openai/gpt-oss, mistralai/Mistral-5 + NemoChonk cards, Qwen/Qwen3.8-27B
+ * + Qwen4-35B-A3B, Tencent-Hunyuan/Hy4 + Hy4-flash + Hy4.1-flash,
+ * MiniMaxAI/MiniMax-M3.1-Flash, baidu/ERNIE-5.5-Flash-Preview) --
+ * cross-checked against the public OpenRouter catalog (input_modalities,
+ * supported_parameters) where noted. Capacities are REFERENCE values:
+ * aggregators disagree, so the note says so where the spread is wide, and
+ * families whose numbers stay contested simply carry none.
  */
 export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
   {
@@ -258,7 +264,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 1_048_576,
     maxTokens: 384_000,
-    note: 'DeepSeek-V4.1-Flash（2026-09-10 发布的现行官方模型，官方 id 为 deepseek-flash；25 万并发、**原生图片输入**）。V4.1 的各写法（deepseek-flash、deepseek-v4.1-flash、deepseek-v4-1-flash，以及带日期后缀的第三方变体）都归此条——纯文本的 deepseek-v4 主干不再吞掉它们。官方枚举同 V4 系：Off（thinking:"disabled"）/ Low / High / Max，默认 High；容量 1,048,576 上下文 / 最大输出 384K。',
+    note: 'DeepSeek-V4.1-Flash（2026-09-10 发布的现行官方模型，官方 id 为 deepseek-flash；2026-10-17 迭代为 V4.1-Flash-1017、2026-12-14 迭代为 V4.1-Flash-1214，API 与价格不变；25 万并发、**原生图片输入**）。V4.1 的各写法（deepseek-flash、deepseek-v4.1-flash、deepseek-v4-1-flash，以及带日期后缀的第三方变体）都归此条——纯文本的 deepseek-v4 主干不再吞掉它们。官方枚举同 V4 系：Off（thinking:"disabled"）/ Low / High / Max，默认 High；容量 1,048,576 上下文 / 最大输出 384K。来源：api-docs.deepseek.com 模型&价格、更新日志（2026-12-14）。',
   },
   {
     id: 'deepseek-v4',
@@ -313,6 +319,114 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     note: 'DeepSeek-R1 为推理模型，仅提供 High。官方已下架 R1 代，容量取目录 r1-0528 值。',
   },
   {
+    id: 'openai-gpt-6-3-astra',
+    patterns: ['gpt-6.3-astra', 'gpt-6.3'],
+    // Official reasoning guide (2026-12): low/medium/high/xhigh/max, none
+    // returns HTTP 400; omitting effort defaults to medium. Chat Completions
+    // may reject max with HTTP 400 (unsupported_value) -- use xhigh there.
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6.3 Astra（2026-12 现行旗舰，2026-12-26 复核）：档位 Low / Medium(默认) / High / XHigh / Max——**没有 None 档**（官方原文：设为 none 返回 HTTP 400），默认 Medium。带图输入（官方另收音频、视频理解；核心词表仅含图），1,050,000 上下文 / 128,000 输出；新增 persistent reasoning（可工作至 24h）、音频理解与视频理解；不支持 Pro mode 与 Ultrafast mode；Chat Completions 下 max 可能 400，请改用 xhigh。来源：developers.openai.com 模型页与推理指南。',
+  },
+  {
+    id: 'openai-gpt-6-2-astra',
+    patterns: ['gpt-6.2-astra'],
+    // Official model page: rejects none; the reasoning guide documents the
+    // GPT-6 ladder as low/medium/high/xhigh/max. No default effort published
+    // for the 6.2 pair (the guide only says to start integrations at medium).
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6.2 Astra：档位 Low / Medium / High / XHigh / Max——**没有 None 档**（官方模型页：设置 none 的请求被拒绝），官方未公布默认档（指南仅建议新接入从 medium 起步）。带图输入、1,050,000 上下文 / 128,000 输出；支持 Pro mode 与 Multi-agent beta。来源：developers.openai.com 模型页与 GPT-6.2 指南。',
+  },
+  {
+    id: 'openai-gpt-6-2-sol',
+    patterns: ['gpt-6.2-sol'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6.2 Sol：档位 Low / Medium / High / XHigh / Max——**没有 None 档**（官方模型页：设置 none 的请求被拒绝），官方未公布默认档。带图输入、1,050,000 上下文 / 128,000 输出；官方定位为日常与 agent 负载的性价比主力。来源：developers.openai.com 模型页。',
+  },
+  {
+    id: 'openai-gpt-6-1-terra',
+    patterns: ['gpt-6.1-terra'],
+    efforts: { off: 'none', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6.1 Terra（2026-12 官方旗舰四型之一）：档位 None / Low / Medium(默认) / High / XHigh / Max（官方模型页原文）；带图输入、1,050,000 上下文 / 128,000 输出；视觉推理与 computer use 定位。来源：developers.openai.com 模型页。',
+  },
+  {
+    id: 'openai-gpt-6-1-sol',
+    patterns: ['gpt-6.1-sol'],
+    // Official page: low/medium/high/xhigh/max, medium default; guide adds
+    // that GPT-6.1 Sol does not support none or minimal.
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6.1 Sol：档位 Low / Medium(默认) / High / XHigh / Max——**没有 None 与 Minimal**（官方推理指南明言）；带图输入、1,050,000 上下文 / 128,000 输出；官方定位为接近 Astra 性能、成本更低的复杂任务模型。来源：developers.openai.com 模型页与推理指南。',
+  },
+  {
+    id: 'openai-gpt-6-luna',
+    patterns: ['gpt-6-luna'],
+    efforts: { off: 'none', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6 Luna（2026-12 现行最高性价比型）：档位 None / Low / Medium(默认) / High / XHigh / Max（官方模型页原文）；带图输入、1,050,000 上下文 / 128,000 输出；Chat Completions 仅在 reasoning_effort=none 时支持函数调用。来源：developers.openai.com 模型页。',
+  },
+  {
+    id: 'openai-gpt-6-sol',
+    patterns: ['gpt-6-sol'],
+    efforts: { off: 'none', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6 Sol：档位 None / Low / Medium(默认) / High / XHigh / Max（官方模型页原文）；带图输入、1,050,000 上下文 / 128,000 输出；面向复杂编程与 agent 工作流，已被 GPT-6.1 Sol 接替但仍在售。来源：developers.openai.com 模型页。',
+  },
+  {
+    id: 'openai-gpt-6-2-cyber',
+    patterns: ['gpt-6.2-cyber'],
+    // Daybreak Red security model; its page publishes no effort line and the
+    // input is TEXT ONLY (unlike GPT-6 Cyber). Conservative intersection of
+    // the GPT-6 ladder: low/medium/high/xhigh (no none, max withheld).
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6.2 Cyber（Daybreak Red 授权安全模型）：官方模型页未单列 effort 值域，按 GPT-6 同代保守档 Low / Medium / High / XHigh；**纯文本输入**（官方页 Input modalities: text）、1,050,000 上下文 / 128,000 输出；仅 Responses API。来源：developers.openai.com 模型页。',
+  },
+  {
+    id: 'openai-gpt-6-cyber',
+    patterns: ['gpt-6-cyber'],
+    // Daybreak Red security model; page publishes no effort line. Ladder is
+    // the conservative GPT-6 intersection; text+image input per model page.
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_050_000,
+    maxTokens: 128_000,
+    note: 'GPT-6 Cyber（Daybreak Red 授权安全模型）：官方模型页未单列 effort 值域，按 GPT-6 同代保守档 Low / Medium / High / XHigh；带图输入、1,050,000 上下文 / 128,000 输出；仅 Responses API。来源：developers.openai.com 模型页。',
+  },
+  {
     id: 'openai-gpt-5-2',
     patterns: ['gpt-5.2'],
     // gpt-5.2 (2025-12) took 'none' as the explicit no-thinking value
@@ -339,7 +453,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 400_000,
     maxTokens: 128_000,
-    note: 'GPT-5.2-Codex 档位：Low / Medium / High / XHigh（无 None 档，勿勾 Off），带图输入、400K。',
+    note: 'GPT-5.2-Codex 档位：Low / Medium / High / XHigh（无 None 档，勿勾 Off），带图输入、400K。官方已于 2026-07-23 关停（保留模式供网关残留）。',
   },
   {
     id: 'openai-gpt-5-6',
@@ -379,7 +493,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 1_050_000,
     maxTokens: 128_000,
-    note: 'GPT-5.4 档位：None(默认) / Low / Medium / High / XHigh，带图输入。pro 变体仅 Medium/High/XHigh；mini/nano 为 400K 上下文。',
+    note: 'GPT-5.4 档位：None(默认) / Low / Medium / High / XHigh，带图输入。pro 变体仅 Medium(默认)/High/XHigh；mini/nano 为 400K 上下文；nano 已于 2026-10-01 弃用、2027-04-01 关停（推荐 gpt-6-luna）。',
   },
   {
     id: 'openai-gpt-5-3',
@@ -391,7 +505,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 400_000,
     maxTokens: 128_000,
-    note: 'GPT-5.3-Codex 档位：Low / Medium / High / XHigh（无 None 档），带图输入、400K；gpt-5.3-chat 为非推理聊天模型（见 chat 条目）。',
+    note: 'GPT-5.3-Codex 档位：Low / Medium / High / XHigh（无 None 档），带图输入、400K；官方 2026-10-01 宣布弃用、2027-04-01 关停，推荐迁移 gpt-6.2-sol；gpt-5.3-chat 已关停（见 chat 条目）。',
   },
   {
     id: 'openai-gpt-5-1',
@@ -407,7 +521,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 400_000,
     maxTokens: 128_000,
-    note: 'GPT-5.1 档位：None / Low / Medium / High（默认 None）。',
+    note: 'GPT-5.1 档位：None / Low / Medium / High（默认 None）。官方 2026-10-01 宣布弃用、2027-04-01 关停，推荐迁移 gpt-6.2-sol（保留模式供网关残留）。',
   },
   {
     id: 'openai-gpt-5-1-codex',
@@ -435,7 +549,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 400_000,
     maxTokens: 128_000,
-    note: 'GPT-5 初代档位：Minimal / Low / Medium / High，无关闭档。',
+    note: 'GPT-5 初代档位：Minimal / Low / Medium / High，无关闭档。官方已于 2026-12-11 关停 GPT-5 / mini / nano / pro（保留模式供网关残留）。',
   },
   {
     id: 'openai-chat',
@@ -453,7 +567,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 128_000,
     maxTokens: 16_384,
-    note: '-chat 系列（官方 id 为 gpt-5.x-chat-latest）为非推理聊天模型，不支持 effort 参数（勿勾思考档）；官方支持图片输入，128K / 16,384 输出。gpt-5-chat-latest 已于 2026-07-23 下架、gpt-chat-latest 已无官方页面（保留模式供网关）。',
+    note: '-chat 系列（官方 id 为 gpt-5.x-chat-latest）为非推理聊天模型，不支持 effort 参数（勿勾思考档）；官方支持图片输入，128K / 16,384 输出。该系列已全部关停（5.1/5.0 chat 于 2026-07-23、5.2/5.3 chat 于 2026-08-10），现役 ChatGPT Instant 模型为 chat-latest（400K / 128K，见官方目录），本条仅保留供网关残留匹配。',
   },
   {
     id: 'openai-o',
@@ -472,7 +586,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 200_000,
     maxTokens: 100_000,
-    note: 'OpenAI o 系档位：Low / Medium / High。官方已于 2026-06 公告退役（o1/o1-pro/o3-mini/o4-mini 2026-10-23 移除、o3/o3-pro 2026-12-11），网关残留仍可命中；多数 o 系端点收图（o3-mini 例外）。',
+    note: 'OpenAI o 系档位：Low / Medium / High。官方已全部关停（o1/o1-pro/o3-mini/o4-mini 于 2026-10-23 移除、o3/o3-pro 于 2026-12-11 移除），网关残留仍可命中；多数 o 系端点收图（o3-mini 例外）。',
   },
   {
     id: 'openai-gpt-oss',
@@ -501,7 +615,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 1_050_000,
     maxTokens: 128_000,
-    note: 'GPT-6 Astra 档位：Low / Medium / High / XHigh / Max——**没有 None 档**（官方原文：设为 none 返回 HTTP 400），因此本条目不声明 Off。带图输入，1,050,000 上下文 / 128,000 输出；AI 官方默认档位未公布，故不填。工具调用需走 Responses API。',
+    note: 'GPT-6 Astra（GPT-6 初代，2026-12 已被 GPT-6.3 Astra 接替、仍在售）：档位 Low / Medium / High / XHigh / Max——**没有 None 档**（官方原文：设为 none 返回 HTTP 400），因此本条目不声明 Off。带图输入，1,050,000 上下文 / 128,000 输出；AI 官方默认档位未公布，故不填。工具调用需走 Responses API。来源：developers.openai.com 模型页与推理指南。',
   },
   {
     id: 'openai-gpt-5-6-cyber',
@@ -532,7 +646,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 128_000,
     maxTokens: 16_384,
-    note: 'GPT-4o 代际：非推理模型，不支持 effort 参数（勿勾思考档）；图片输入全系标配，128K / 16,384 输出。',
+    note: 'GPT-4o 代际：非推理模型，不支持 effort 参数（勿勾思考档）；图片输入全系标配，128K / 16,384 输出。官方 2026-10-14 宣布弃用、2027-01-14 关停，推荐迁移 gpt-6-luna。',
   },
   {
     id: 'openai-gpt-4-1',
@@ -544,7 +658,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 1_047_576,
     maxTokens: 32_768,
-    note: 'GPT-4.1 全系（含 mini/nano）：非推理模型，不支持 effort 参数；官方 1,047,576 上下文 / 32,768 输出，全系带图输入。',
+    note: 'GPT-4.1 全系（含 mini/nano）：非推理模型，不支持 effort 参数；官方 1,047,576 上下文 / 32,768 输出，全系带图输入。官方 2026-10-14 宣布弃用 4.1 / 4.1-mini（2027-01-14 关停），4.1-nano 已于 2026-10-23 关停。',
   },
   {
     id: 'openai-gpt-4-turbo-preview',
@@ -556,7 +670,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text'],
     contextWindow: 128_000,
     maxTokens: 4_096,
-    note: 'GPT-4 Turbo Preview：非推理模型，纯文本输入（正式 turbo 快照支持图片，见下条），128K。',
+    note: 'GPT-4 Turbo Preview：非推理模型，纯文本输入（正式 turbo 快照支持图片，见下条），128K。官方已于 2026-03-26 关停。',
   },
   {
     id: 'openai-gpt-4-turbo',
@@ -565,7 +679,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 128_000,
     maxTokens: 4_096,
-    note: 'GPT-4 Turbo：非推理模型，官方支持图片输入，128K / 4,096 输出。',
+    note: 'GPT-4 Turbo：非推理模型，官方支持图片输入，128K / 4,096 输出。官方已于 2026-10-23 关停。',
   },
   {
     id: 'openai-gpt',
@@ -576,7 +690,88 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     // lines have their own entries.
     efforts: false,
     input: ['text'],
-    note: 'GPT-4/3.5 代际：非推理模型，不支持 effort 参数（勿勾思考档）。gpt-4-turbo/4.1 起支持图片，见单独条目；新代请用 GPT-5 系（见 openai-chat/gpt-5.x 条目）。',
+    note: 'GPT-4/3.5 代际：非推理模型，不支持 effort 参数（勿勾思考档）。gpt-4-turbo/4.1 起支持图片，见单独条目；官方已于 2026-10-23 关停 gpt-4 与 gpt-3.5-turbo（保留模式供网关残留），新代请用 GPT-6 系（见 openai-gpt-6-* 条目）。',
+  },
+  {
+    id: 'anthropic-claude-5-2',
+    // 2026-12 official lineup: Fable 5.2 / Mythos 5.2 take all five effort
+    // levels (low/medium/high/xhigh/max), adaptive thinking always on, and
+    // default to high. Longer patterns than the 5.0 entry, so they win.
+    patterns: ['claude-fable-5-2', 'claude-mythos-5-2'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'high',
+    compat: { supportsReasoningEffort: true },
+    anthropicAdaptive: true,
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+    note: 'Claude Fable 5.2 / Mythos 5.2（2026-12 现行最新，Fable 5.2 面向高难度推理与长程 agent）：档位 Low / Medium / High(默认) / XHigh / Max，自适应思考常开（不接受 enabled/disabled），1M 上下文 / 128K 输出；支持会话中途改档（per-message output_config）。来源：platform.claude.com 模型总览、Fable 5.2 / Mythos 5.2 模型页与 effort 页。',
+  },
+  {
+    id: 'anthropic-claude-opus-5-6',
+    patterns: ['claude-opus-5-6'],
+    // Official effort page: Opus 5.6 defaults to medium (one of the four
+    // models that do); adaptive thinking always on, full five-level ladder.
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { supportsReasoningEffort: true },
+    anthropicAdaptive: true,
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+    note: 'Claude Opus 5.6（2026-12 官方推荐默认模型）：档位 Low / Medium(默认) / High / XHigh / Max，自适应思考常开，1M 上下文 / 128K 输出；$4/$20 每百万 token，知识截止 Oct 2026。来源：platform.claude.com 模型总览、Opus 5.6 模型页与 effort 页。',
+  },
+  {
+    id: 'anthropic-claude-opus-5-5',
+    patterns: ['claude-opus-5-5'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { supportsReasoningEffort: true },
+    anthropicAdaptive: true,
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+    note: 'Claude Opus 5.5：档位 Low / Medium(默认) / High / XHigh / Max，自适应思考常开，1M 上下文 / 128K 输出；$4/$20，知识截止 Jun 2026；Opus 4.5 的官方推荐迁移目标之一。来源：platform.claude.com Opus 5.5 模型页与 effort 页。',
+  },
+  {
+    id: 'anthropic-claude-sonnet-5-6',
+    patterns: ['claude-sonnet-5-6'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { supportsReasoningEffort: true },
+    anthropicAdaptive: true,
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+    note: 'Claude Sonnet 5.6（2026-12 现行 Sonnet）：档位 Low / Medium(默认) / High / XHigh / Max，自适应思考常开（disabled/between_tools 返回 400），1M 上下文 / 128K 输出；$2/$10。来源：platform.claude.com Sonnet 5.6 模型页与 effort 页。',
+  },
+  {
+    id: 'anthropic-claude-sonnet-5-5',
+    patterns: ['claude-sonnet-5-5'],
+    // Sonnet 5.5: adaptive only, thinking cannot be disabled (disabled → 400),
+    // defaults to high, and is the only model accepting "between_tools".
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'high',
+    compat: { supportsReasoningEffort: true },
+    anthropicAdaptive: true,
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+    note: 'Claude Sonnet 5.5：档位 Low / Medium / High(默认) / XHigh / Max，自适应思考（disabled 返回 400；官方唯一接受 between_tools 的模型，可在 high 及以下关闭前置思考），1M 上下文 / 128K 输出。来源：platform.claude.com Sonnet 5.5 模型页与 thinking 配置表。',
+  },
+  {
+    id: 'anthropic-claude-haiku-5-5',
+    patterns: ['claude-haiku-5-5'],
+    // First Haiku with an effort ladder: all five levels, default medium;
+    // adaptive thinking, "disabled" allowed only at high or lower.
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'medium',
+    compat: { supportsReasoningEffort: true },
+    anthropicAdaptive: true,
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 128_000,
+    note: 'Claude Haiku 5.5（Haiku 线首个支持 effort 的模型）：档位 Low / Medium(默认) / High / XHigh / Max，自适应思考（thinking.type=disabled 仅在 high 及以下可用，xhigh/max 下禁用会 400），1M 上下文 / 128K 输出。来源：platform.claude.com Haiku 5.5 模型页、effort 页与 thinking 配置表。',
   },
   {
     id: 'anthropic-claude-5',
@@ -681,7 +876,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 200_000,
     maxTokens: 64_000,
-    note: 'Claude Opus 4.5：官方 effort 支持列表（20251101 快照），档位 Low / Medium / High（无 XHigh/Max），可与 budget_tokens 并用；200K / 64K。',
+    note: 'Claude Opus 4.5：官方 effort 支持列表（20251101 快照），档位 Low / Medium / High（无 XHigh/Max），可与 budget_tokens 并用；200K / 64K。官方 2026-11-23 宣布弃用、2027-01-22 退休，推荐迁移 Opus 5.6 或 Opus 5.5。',
   },
   {
     id: 'anthropic-claude',
@@ -698,7 +893,147 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 200_000,
     maxTokens: 64_000,
-    note: 'Claude 3.x 与 Sonnet 4.5 / Haiku 4.5：官方 effort 参数不支持（仅 Fable/Mythos 5、Opus 5/4.6-4.8、Sonnet 5/4.6、Opus 4.5 支持），思考由 thinking.type 控制——勿勾思考档。参考容量 200K / 64K（Haiku 3.5 为纯文本，按需取消图片）。',
+    note: 'Claude 3.x 与 Haiku 4.5 等：官方 effort 参数不支持（官方支持清单现为 Fable/Mythos 5.x、Opus 5.6/5.5/5/4.7/4.8/4.6/4.5、Sonnet 5.6/5.5/5/4.6、Haiku 5.5），思考由 thinking.type 控制——勿勾思考档。参考容量 200K / 64K。Sonnet 4.5 已于 2026-11-30 退休，Opus 4 / 4.1 已于 2026-06-15 / 08-05 退休；Haiku 4.5 仍可用。',
+  },
+  {
+    id: 'google-gemini-4-carbon',
+    // Gemini 4 (2026-12): thinking_level low/medium/high only (minimal is
+    // NOT supported on carbon; xhigh is not either), default medium, thinking
+    // cannot be turned off. OpenAI-compat maps reasoning_effort 1:1.
+    patterns: ['gemini-4-carbon'],
+    efforts: { low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 4 Carbon（2026-12 现行最强推理型）：thinking_level 档位 Low / Medium(默认) / High（**无 minimal、无 xhigh**，传 minimal 返回 400 INVALID_ARGUMENT），思考不可关闭；输入文本/图像/音频/视频/文档（核心词表仅含图）；1M 上下文，默认同步输出上限 64K（background 模式可至 1M）。来源：ai.google.dev Gemini 模型页、thinking 页与 OpenAI 兼容页。',
+  },
+  {
+    id: 'google-gemini-4-neon',
+    patterns: ['gemini-4-neon'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 4 Neon：thinking_level 档位 Low / Medium / High(默认) / XHigh（无 minimal，传 minimal 返回 400），思考不可关闭；1M 上下文、默认同步输出 64K（background 可至 1M）；多模态输入（文本/图像/音频/视频/文档）。来源：ai.google.dev Gemini 模型页、thinking 页与 OpenAI 兼容页。',
+  },
+  {
+    id: 'google-gemini-helium',
+    patterns: ['gemini-helium'],
+    // Helium is the ONLY Gemini 4 model accepting minimal.
+    efforts: { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini Helium（官方 id 为 gemini-helium，不带 4 前缀）：thinking_level 档位 Minimal / Low / Medium / High(默认) / XHigh——**Gemini 4 中唯一支持 minimal 的型号**（其余 4 系传 minimal 返回 400）；思考不可关闭；1M 上下文、默认同步输出 64K；多模态输入。来源：ai.google.dev Gemini 模型页、thinking 页与 OpenAI 兼容页。',
+  },
+  {
+    id: 'google-gemini-4-hydrogen',
+    patterns: ['gemini-4-hydrogen'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 4 Hydrogen：thinking_level 档位 Low / Medium / High(默认) / XHigh（无 minimal），思考不可关闭；1M 上下文、默认同步输出 64K；多模态输入。来源：ai.google.dev Gemini 模型页与 thinking 页。',
+  },
+  {
+    id: 'google-gemini-4-argon',
+    // Deprecated: since 2026-12-15 API requests route to gemini-4-carbon at
+    // Carbon rates; new projects cannot call it. Kept with Carbon's ladder.
+    patterns: ['gemini-4-argon'],
+    efforts: { low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 4 Argon：**已弃用**——AI Studio 不可选，2026-12-15 起现有项目的请求自动路由至 gemini-4-carbon（按 Carbon 费率），新项目不可调用；档位按 Carbon 的 Low / Medium / High。来源：ai.google.dev Gemini 模型页。',
+  },
+  {
+    id: 'google-gemini-3-8-flash',
+    patterns: ['gemini-3.8-flash'],
+    efforts: { low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 3.8 Flash（上一代 Flash）：thinking_level 档位 Low / Medium(默认) / High——**不支持 minimal**（官方明言 minimal 不适用于 gemini-3.8-flash），思考不可关闭。来源：ai.google.dev thinking 页。',
+  },
+  {
+    id: 'google-gemini-3-6-flash',
+    patterns: ['gemini-3.6-flash'],
+    efforts: { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 3.6 Flash：thinking_level 档位 Minimal / Low / Medium(默认) / High，思考不可关闭。来源：ai.google.dev thinking 页。',
+  },
+  {
+    id: 'google-gemini-3-5-flash-lite',
+    patterns: ['gemini-3.5-flash-lite'],
+    efforts: { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'minimal',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 3.5 Flash-Lite（2.5 代 Flash 的官方替代目标）：thinking_level 档位 Minimal(默认) / Low / Medium / High，思考不可关闭。来源：ai.google.dev thinking 页与模型页。',
+  },
+  {
+    id: 'google-gemini-3-1-flash-lite',
+    patterns: ['gemini-3.1-flash-lite'],
+    efforts: { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'minimal',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 3.1 Flash-Lite：thinking_level 档位 Minimal(默认) / Low / Medium / High，思考不可关闭。来源：ai.google.dev thinking 页。',
+  },
+  {
+    id: 'google-gemini-3-1-pro',
+    patterns: ['gemini-3.1-pro'],
+    efforts: { low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 3.1 Pro（官方 id gemini-3.1-pro-preview）：thinking_level 档位 Low / Medium / High(默认)，思考不可关闭。来源：ai.google.dev thinking 页。',
+  },
+  {
+    id: 'google-gemini-3-flash',
+    patterns: ['gemini-3-flash'],
+    efforts: { minimal: 'minimal', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 3 Flash（官方 id gemini-3-flash-preview）：thinking_level 档位 Minimal / Low / Medium / High(默认)，思考不可关闭。来源：ai.google.dev thinking 页。',
+  },
+  {
+    id: 'google-gemini-2-5-flash-lite',
+    // The only current Gemini with thinking OFF by default, and the only
+    // family that can turn thinking off at all (2.5 non-Pro via "none").
+    patterns: ['gemini-2.5-flash-lite'],
+    efforts: { off: 'none', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'off',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 65_536,
+    note: 'Gemini 2.5 Flash-Lite：thinking 默认**关闭**，可用 reasoning_effort=none 关闭；档位 Low / Medium / High。2.5 系列现已限制访问（仅此前活跃用户可用）；gemini-2.5-pro / gemini-2.5-flash 已弃用并分别路由至 gemini-3.8-flash / gemini-3.5-flash-lite。来源：ai.google.dev 模型页、thinking 页与 OpenAI 兼容页。',
   },
   {
     id: 'google-gemini',
@@ -715,27 +1050,21 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 1_048_576,
     maxTokens: 65_536,
-    note: 'Gemini 通用安全档：Low / Medium / High（官方 OpenAI 兼容映射表另收 minimal：2.5 系映射为 1,024 预算、3.1 Flash-Lite/3 Flash 原生 minimal、3.1 Pro 落 low）。none 仅能关 2.5 非 Pro；2.5 Pro 与 3 代不可关；各型默认不一（flash-lite 默认关）。官方另收音频/视频/PDF。',
+    note: 'Gemini 通用安全档（未命中具体型号条目时的兜底）：Low / Medium / High。官方 OpenAI 兼容映射另收 minimal（2.5 系映射 1,024 预算、3.1 Flash-Lite/3 Flash 原生 minimal、3.1 Pro 落 low）；none 仅能关 2.5 非 Pro，2.5 Pro 与 3/4 代不可关。具体型号（Gemini 4 系、3.8/3.6 Flash、Flash-Lite、3.1 Pro 等）另有专门条目；官方另收音频/视频/PDF。',
   },
   {
     id: 'xai-grok-4-7',
-    // grok-4.7 shipped after the 2026-08 pass that read it as 404 upstream;
-    // that reading is retired here. xAI's own docs were unreachable for this
-    // pass, so every field below is a public-catalog reading rather than a
-    // first-party one: OpenRouter publishes the slug x-ai/grok-4.7 with
-    // reasoning_effort in its supported_parameters, and models.dev records
-    // the ladder as low/medium/high/xhigh -- the same four steps 4.6 takes,
-    // which is why the same declaration shape is reused. The default level
-    // and whether thinking can be closed are NOT established, so neither an
-    // `off` nor a defaultEffort is declared. Capacity follows the sources
-    // that agree (500K context); max output disagrees across catalogs
-    // (450K vs 500K), so it stays out.
+    // Re-checked 2026-12-26 against the first-party model page (docs.x.ai now
+    // redirects to docs.grok.com): grok-4.7 supports low/medium/high/xhigh,
+    // defaults to high, and cannot be disabled (none returns 400). 500K
+    // context, text+image input.
     patterns: ['grok-4.7'],
     efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh' },
+    defaultEffort: 'high',
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 500_000,
-    note: 'Grok 4.7（上游快照 grok-4.7-20260916）：档位 Low / Medium / High / XHigh——**取自公开目录**（OpenRouter 的 supported_parameters、models.dev 对 docs.x.ai 的转述），本次 xAI 官方文档站不可达、未能一手证实；默认档位与"能否关闭思考"同样未证实，故不声明 Off，也不写默认档。带图输入（目录记 text+image+file，PDF 存疑），500K 上下文；最大输出各目录给出 450K 与 500K 两种值，按"分歧即不写"处理。2026-08 那次"grok-4.7 不存在（官方 404）"的结论已随发布作废。',
+    note: 'Grok 4.7（官方现行旗舰，2026-12-26 复核官方模型页）：档位 Low / Medium / High(默认) / XHigh，思考**不可关闭**（none 返回 400）；带图输入、500K 上下文、知识截止 2026-05；官方未公布最大输出，不写。来源：docs.grok.com 模型页与 reasoning 指南。',
   },
   {
     id: 'xai-grok-high',
@@ -762,7 +1091,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 500_000,
-    note: 'Grok 4.5 档位：Low / Medium / High(默认)，思考不可关闭；带图输入。传入 xhigh 会被官方静默按 High 处理。',
+    note: 'Grok 4.5 档位：Low / Medium / High(默认)，思考不可关闭；带图输入。官方模型页现把 xhigh 列入 supported，但 reasoning 指南明言 4.5 上 xhigh 会被静默按 High 处理，故不单独声明。',
   },
   {
     id: 'xai-grok-4-3',
@@ -780,7 +1109,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 1_000_000,
-    note: 'Grok 4.3：官方四级 reasoning effort（None / Low / Medium / High），1M 上下文、带图输入；grok-4-fast 等旧 slug 2026-05-15 起自动重定向到本型号。',
+    note: 'Grok 4.3：官方五级 reasoning effort（None / Low(默认) / Medium / High / XHigh），仅本型号接受 none 关闭思考；1M 上下文、带图输入；grok-4-fast 等旧 slug 2026-05-15 起自动重定向到本型号。来源：docs.grok.com 模型页与 reasoning 指南。',
   },
   {
     id: 'xai-grok',
@@ -795,6 +1124,34 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text'],
     note: 'Grok 通用档位：Low / Medium / High。初代 grok-4、grok-4.20 与 grok-build-0.1 不接受该参数（grok-4 系与 grok-3 已于 2026-05-15 退役并重定向至 4.3）；grok-4.20-multi-agent 的四档控制的是 agent 数量而非思考深度。新旧代际请优先选 4.5/4.6/4.3；多模态变体按需勾选图片。',
+  },
+  {
+    id: 'mistral-5',
+    // Mistral 5 Flash / Nano (NemoChonk family), released 2026-12-17 in
+    // public preview. Official model pages + HF cards: 1M context, 256K max
+    // output, text+image input, reasoning_effort Low / High / Max (default
+    // High). No "none": the models always reason.
+    patterns: ['mistral-5-flash', 'mistral-5-nano', 'mistral-5-0-flash', 'mistral-5-0-nano', 'mistral-5'],
+    efforts: { low: 'low', high: 'high', max: 'max' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 262_144,
+    note: 'Mistral 5 Flash（422B-A24B）/ 5 Nano（95B-A7B，官方 id mistral-5-flash / mistral-5-nano，别名 -5-0-*），2026-12-17 发布（Public Preview，与 NVIDIA Nemotron Coalition 联合预训练）：档位 Low / High(默认) / Max，始终推理、无 none 档；带图输入、1M 上下文 / 256K 最大输出。来源：docs.mistral.ai 模型页与 HuggingFace 官方模型卡（NemoChonk-Flash / Nano）。',
+  },
+  {
+    id: 'mistral-large-4',
+    // Mistral Large 4 (v26.10, released 2026-10-05): 1M context, text+image.
+    // Official reasoning page: low/medium/high only, default high; none,
+    // minimal, xhigh and max are rejected (not aliases).
+    patterns: ['mistral-large-4', 'mistral-large-latest'],
+    efforts: { low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    note: 'Mistral Large 4（v26.10，2026-10-05 发布，1.05T-A52B 开源权重）：档位 Low / Medium / High(默认，官方明言省略时用 high)——**不接受 none / minimal / xhigh / max**；始终推理（最低 low）。带图输入、1M 上下文。Mistral Large 3 已于 2026-10-31 弃用（2027-04-30 退役）。来源：docs.mistral.ai 模型页与 reasoning 文档。',
   },
   {
     id: 'mistral-magistral',
@@ -831,7 +1188,37 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     defaultEffort: 'off',
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
-    note: 'Mistral 现役推理档：None / High——官方 reasoning_effort 枚举（mistral-common 协议库）即 none/high；mistral-small-2603（Small 4）与 mistral-medium-3-5 经它控制，Medium 3.5 带视觉。容量未在官方目录页单列，不提供。',
+    note: 'Mistral 现役推理档：None / High——官方 reasoning 文档对 Small 4（mistral-small-2603，256K 上下文、带图）与 Medium 3.5（mistral-medium-3-5）给出 none / high 两档。Medium 3.5 已于 2026-10-31 弃用（2027-04-30 退役，推荐迁移 Large 4）；Mistral 5 / Large 4 另有专门条目。',
+  },
+  {
+    id: 'qwen-4',
+    // Qwen4 (2026-12): qwen4-max (flagship, 2.4T-A71B) and qwen4-35b-a3b
+    // (open-weight, 35B-A3B). Official DashScope API page: reasoning_effort
+    // low / high / xhigh, default high; minimal->low, medium->high,
+    // max->xhigh; none / enable_thinking=false closes thinking. Both take
+    // text/image/video input and 1M context.
+    patterns: ['qwen4', 'qwen-4'],
+    efforts: { off: null, low: 'low', high: 'high', xhigh: 'xhigh' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'qwen', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 262_144,
+    note: 'Qwen4 系（2026-12 现行旗舰）：qwen4-max（2.4T-A71B）与开源款 qwen4-35b-a3b（35B-A3B）。官方 reasoning_effort 档位 Low / High(默认) / XHigh——minimal→low、medium→high、max→xhigh，none 或 enable_thinking=false 关闭思考；混合思考模式默认开启。输入文本/图像/视频（核心词表仅含图），1M 上下文；最大输出 qwen4-max 为 131,072（非思考）/ 262,144（思考+输出），35B-A3B 为 128K / 256K。来源：help.aliyun.com qwen4-max 模型页、qwen4-35b-a3b 模型页、DashScope API 参考与 Qwen4-35B-A3B HF 模型卡。',
+  },
+  {
+    id: 'qwen-3-7',
+    // Qwen3.7 / 3.6 / 3.5 (2026-05 .. 2026-02): official deep-thinking doc
+    // lists them as hybrid thinking models defaulting ON, controlled by
+    // enable_thinking + thinking_budget; no reasoning_effort ladder is
+    // documented for these generations. Plus/Max/Flash take text/image/video.
+    patterns: ['qwen3.7', 'qwen3.6', 'qwen3.5'],
+    efforts: { off: null, high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'qwen' },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    note: 'Qwen3.7 / 3.6 / 3.5（2026 上半年各代；Qwen3.7-Plus/Max/Flash、3.6-Plus/Flash、3.5-Plus/Flash 等）：混合思考、默认开启，用 enable_thinking 开关 + thinking_budget 控制（无 reasoning_effort 档位，开=High）；原生图像/视频输入（核心词表仅含图）；1M 上下文（开源 3.5 小尺寸为 256K）。来源：help.aliyun.com 深度思考文档与各模型页。',
   },
   {
     id: 'qwen-vision',
@@ -870,7 +1257,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'qwen', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 1_000_000,
-    note: 'Qwen 3.8 系：官方 reasoning_effort 档位 XHigh(默认) / Medium / Low，thinking 默认开、可按请求关闭；原生多模态（qwen3.8-max 图像/视频理解，视频未入核心词表）。1M 档上下文。27B 与 Flash-Next 开源款见单独条目。',
+    note: 'Qwen 3.8 系（qwen3.8-max 已列为旧版模型但仍可用；含 qwen3.8-flash / qwen3.8-omni-flash / 开源 qwen3.8-27b、qwen3.8-2.4t-a95b）：官方 reasoning_effort 档位 XHigh(默认) / Medium / Low（max→xhigh、high→xhigh、minimal→low，none 映射 enable_thinking=false）；原生多模态（图像/视频理解，视频未入核心词表）。1M 上下文 / 128K 最大输出（max/flash）。27B 与 Flash-Next 开源款见单独条目。来源：help.aliyun.com DashScope API 参考、模型页与 HF 模型卡。',
   },
   {
     id: 'qwen-3-8-27b',
@@ -919,7 +1306,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text'],
     contextWindow: 1_000_000,
     maxTokens: 65_536,
-    note: '通义千问：enable_thinking 开关（无 effort 档），开=High；现役旗舰为 qwen3.8 系（1M 档上下文，见 qwen-3-8 条目）。3.6/3.7 代的 Plus/Flash 亦默认多模态（图片/视频），如接入请按需勾选图片；视觉线见 qwen-vision 条目。',
+    note: '通义千问通用条目（Qwen3.7 / 3.6 / 3.5 及更早）：enable_thinking 开关 + thinking_budget（无 reasoning_effort 档），开=High；3.6/3.7 代的 Plus/Flash 亦原生多模态（图像/视频），如接入请按需勾选图片。现役旗舰 Qwen4 与 Qwen3.8 系另有专门条目（见 qwen-4 / qwen-3-8）；视觉线见 qwen-vision 条目。',
   },
   {
     id: 'glm-vision',
@@ -928,7 +1315,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     // 'glm-4-6v' (not 'glm-46v'): normalization folds 'glm-4.6v' to
     // 'glm 4 6v', so the pattern must carry the same inner separator; the
     // same fold gives 'glm-4.5v' -> 'glm 4 5v'.
-    patterns: ['glm-4v', 'glm-4-6v', 'glm-4-5v', 'glm-5v'],
+    patterns: ['glm-4v', 'glm-4-6v', 'glm-4-5v', 'glm-4-1v', 'glm-5v'],
     efforts: { off: null, high: 'high' },
     // GLM-4.5V is forced-thinking and the 4.x line defaults to enabled
     // (docs.bigmodel.cn thinking page) -- the on state is High.
@@ -937,7 +1324,23 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     input: ['text', 'image'],
     contextWindow: 131_072,
     maxTokens: 32_768,
-    note: '智谱视觉线（GLM-4V/4.5V/4.6V/5V）：thinking 开关（开=High），收图。GLM-4.5V 为强制思考（传 disabled 报错，请手动删 Off 档）。',
+    note: '智谱视觉线（GLM-4V/4.1V-Thinking/4.5V/4.6V/5V-Turbo）：thinking 开关（开=High），收图。GLM-4.5V 为强制思考（传 disabled 报错，请手动删 Off 档）；GLM-4.6V 128K 上下文、GLM-5V-Turbo 200K 上下文。来源：docs.bigmodel.cn 模型概览。',
+  },
+  {
+    id: 'glm-5-4',
+    // GLM-5.4 (2026-12 flagship, Loop Transformer): official thinking page
+    // says GLM-5.4 / 5.3 / 5.3-Flash(X) accept ONLY low/high/max for
+    // reasoning_effort (anything else errors), thinking.type only enabled
+    // (disabled errors), default & recommended max. 1M ctx / 128K out,
+    // video/image/text/file input.
+    patterns: ['glm-5.4'],
+    efforts: { low: 'low', high: 'high', max: 'max' },
+    defaultEffort: 'max',
+    compat: { thinkingFormat: 'zai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 131_072,
+    note: 'GLM-5.4（2026-12 现行旗舰，首款 Loop Transformer 架构，750B 基座）：**强制思考**（thinking.type 仅 enabled，传 disabled 报错）；reasoning_effort 档位 Low / High / Max（其余值报错），默认与推荐 Max。输入视频/图像/文本/文件（视频/文件未入核心词表，图片可勾），1M 上下文 / 128K 最大输出。来源：docs.bigmodel.cn GLM-5.4 模型页与深度思考文档。',
   },
   {
     id: 'glm-5-3-flash',
@@ -947,15 +1350,16 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     // thinking, no off switch. "文本参数与 GLM-5.3 保持一致" gives the flash
     // variant the 5.3 ladder (low/high/max). Native multimodal (320B), which
     // the text-only glm-5.3 entry must NOT claim — hence this separate entry;
-    // the longer pattern wins over plain 'glm-5.3'.
-    patterns: ['glm-5.3-flash'],
+    // the longer pattern wins over plain 'glm-5.3'. FlashX / FlashX-Legal are
+    // listed under the same VLM page (FlashX ~200 tok/s).
+    patterns: ['glm-5.3-flash', 'glm-5.3-flashx', 'glm-5.3-flashx-legal'],
     efforts: { low: 'low', high: 'high', max: 'max' },
     defaultEffort: 'max',
     compat: { thinkingFormat: 'zai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 1_048_576,
     maxTokens: 131_072,
-    note: 'GLM-5.3-Flash（320B，官方文档 vlm 分类）：强制思考（thinking.type 仅 enabled，不支持关闭），文本参数与 GLM-5.3 一致——档位 Low / High / Max。输入模态：视频、图像、文本、文件（视频/文件未入核心词表，图片可勾）。官方 1M 上下文 / 128K 最大输出。来源：docs.bigmodel.cn 模型页。',
+    note: 'GLM-5.3-Flash / FlashX / FlashX-Legal（320B，官方文档 vlm 分类）：强制思考（thinking.type 仅 enabled，不支持关闭），文本参数与 GLM-5.3 一致——档位 Low / High / Max（默认 Max）。输入模态：视频、图像、文本、文件（视频/文件未入核心词表，图片可勾）。官方 1M 上下文 / 128K 最大输出。来源：docs.bigmodel.cn 模型页与深度思考文档。',
   },
   {
     id: 'glm-5-3',
@@ -999,19 +1403,20 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     defaultEffort: 'high',
     compat: { thinkingFormat: 'zai' },
     input: ['text'],
-    note: 'GLM 通用：thinking 开关（无 effort 档），开=High；effort 阶梯仅 GLM-5.2+ 支持（见上两条目）。注意 GLM-4.7/GLM-4.5V 为强制思考，传 disabled 会报错（请手动删 Off 档）。视觉线见 glm-vision 条目。',
+    note: 'GLM 通用（GLM-5.1 / GLM-5 / GLM-5-Turbo / GLM-4.7 / GLM-4.6 / GLM-4.5 等）：thinking 开关（无 effort 档），开=High；effort 阶梯仅 GLM-5.2 及以上支持（见 GLM-5.4 / 5.3 / 5.3-Flash / 5.2 条目）。注意 GLM-5.4 / 5.3 / 5.3-Flash 已**不再支持关闭思考**（传 disabled 报错），GLM-4.7 与 GLM-4.5V 同样强制思考（请手动删 Off 档）。视觉线见 glm-vision 条目。来源：docs.bigmodel.cn 深度思考文档。',
   },
   {
     id: 'kimi-k3',
-    patterns: ['kimi-k3'],
-    // kimi-k3: top-level reasoning_effort low/high/max (default max),
-    // always thinking -- the thinking object must not be sent at all.
+    patterns: ['kimi-k3', 'kimi-k3.1'],
+    // kimi-k3 / kimi-k3.1-pro: top-level reasoning_effort low/high/max
+    // (default max), always thinking -- the thinking object is not supported
+    // at all (platform.kimi.com 2026-12). K3.1 Pro is the current flagship.
     efforts: { low: 'low', high: 'high', max: 'max' },
     defaultEffort: 'max',
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 1_048_576,
-    note: 'Kimi K3 档位：Low / High / Max(默认 Max)，走顶层 reasoning_effort；始终推理、勿传 thinking 对象。原生视觉理解，1M 上下文（最大输出官方未单独列，不提供）。',
+    note: 'Kimi K3 / K3.1 Pro（kimi-k3.1-pro 与 -highspeed 为 2026-12 现行旗舰，3T 级参数；kimi-k3 为上一代 2.8T 旗舰）：档位 Low / High / Max(默认 Max)，走顶层 reasoning_effort；始终推理、不支持 thinking 参数，Preserved Thinking 常开。原生视觉理解，1M 上下文（Kimi 官方未单列最大输出，不提供）。来源：platform.kimi.com 模型列表、思考模型与推理强度文档。',
   },
   {
     id: 'kimi-k2-vision',
@@ -1025,7 +1430,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'deepseek' },
     input: ['text', 'image'],
     contextWindow: 262_144,
-    note: 'Kimi K2.5/K2.6 视觉代：thinking.type 开关（默认开、可关），开=High；带视觉，256K。K2.7 Code 始终思考，见单独条目。',
+    note: 'Kimi K2.5/K2.6 视觉代：thinking.type 开关（默认开、可关），开=High；带视觉，256K。K2.5 已下线；K2.6 已停止向新注册用户提供、预计 2026-12 月底全面下线（保留模式供网关残留）。K2.7 Code 始终思考，见单独条目。',
   },
   {
     id: 'kimi-k27-code',
@@ -1037,7 +1442,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'deepseek' },
     input: ['text', 'image'],
     contextWindow: 262_144,
-    note: 'Kimi K2.7 Code（含高速版）：始终思考——thinking.type 仅接受 enabled（传 disabled 报错），无 Off 档；带视觉，256K。',
+    note: 'Kimi K2.7 Code（含高速版）：始终思考——thinking.type 仅接受 enabled（传 disabled 报错），无 Off 档；带视觉，256K。已停止向新注册用户提供（2026-11-01 前注册仍可用），预计 2026-12 月底全面下线。',
   },
   {
     id: 'kimi-moonshot-v1-vision',
@@ -1060,7 +1465,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'deepseek' },
     input: ['text'],
     contextWindow: 262_144,
-    note: 'Kimi 通用：thinking 开关（无 effort 档），开=High。k2 系列 2026-05-25 下线、kimi-latest 2026-01-28 下线、moonshot-v1 系 2026-08-31 全量下线（网关残留仍可命中；moonshot-v1 本身非思考模型）。视觉代与 K2.7 Code 见单独条目。',
+    note: 'Kimi 通用：thinking 开关（无 effort 档），开=High。k2 系列 2026-05-25 下线、kimi-latest 2026-01-28 下线、moonshot-v1 系 2026-08-31 全量下线；kimi-k2.5 已下线，k2.6 / k2.7-code 预计 2026-12 月底全面下线（网关残留仍可命中；moonshot-v1 本身非思考模型）。K3 / K3.1 Pro 见 kimi-k3 条目，视觉代与 K2.7 Code 见单独条目。来源：platform.kimi.com 模型列表。',
   },
   {
     id: 'hunyuan-hy3',
@@ -1075,36 +1480,76 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     note: '混元 hy3：开源契约经 chat_template_kwargs.reasoning_effort = no_think(默认)/low/high；官方模型卡 256K 上下文（295B MoE，2026 开源）。',
   },
   {
-    id: 'hunyuan-hy4',
+    id: 'hunyuan-hy4-preview',
     // Open-weight contract (Tencent-Hunyuan/Hy4-preview README): reasoning
     // defaults to "high" (deep chain-of-thought) and is disabled with
     // extra_body={"chat_template_kwargs": {"reasoning_effort": "no_think"}}
     // — the same chat-template channel as hy3, with the default flipped to
     // high. The spec table states a 1M context length; the model is a
-    // 770B-A49B MoE with Gated DSA attention. The README documents no levels
-    // beyond high/no_think, so a low rung is NOT declared without evidence.
+    // 770B-A49B MoE with Gated DSA attention. Preview is text-only
+    // (pipeline_tag text-generation); the GA Hy4 added vision.
     patterns: ['hy4-preview', 'hy-4-preview'],
     efforts: { off: 'no_think', high: 'high' },
     defaultEffort: 'high',
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text'],
     contextWindow: 1_000_000,
-    note: '混元 Hy4 preview：官方 README——reasoning 默认 high（深度思考），关闭经 chat_template_kwargs.reasoning_effort=no_think；官方规格表 1M 上下文（770B-A49B MoE，Gated DSA）。low 档官方未列，如有请手调；视觉未声明，按需手勾。来源：Tencent-Hunyuan/Hy4-preview 官方 README。',
+    note: '混元 Hy4 preview（2026-08 预览版，纯文本）：官方 README——reasoning 默认 high（深度思考），关闭经 chat_template_kwargs.reasoning_effort=no_think；官方规格表 1M 上下文（770B-A49B MoE，Gated DSA）。low 档官方未列，不声明。来源：tencent/Hy4-preview 官方模型卡。',
+  },
+  {
+    id: 'hunyuan-hy4',
+    // Hy4 GA (2026-11-04): 770B-A49B MoE, text+image input, 1M context.
+    // Official HF card: reasoning_effort accepts "no_think" and "high",
+    // defaults to high. Same contract as preview plus vision.
+    patterns: ['hy4'],
+    efforts: { off: 'no_think', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    note: '混元 Hy4 正式版（2026-11-04 发布）：770B-A49B MoE，首次引入视觉理解（文本+图像输入）、computer use，1M 上下文；官方模型卡——reasoning_effort 接受 no_think / high，默认 high；无 low 等其他档。来源：tencent/Hy4 官方模型卡与腾讯官方发布。',
+  },
+  {
+    id: 'hunyuan-hy4-flash',
+    // Hy4 Flash (2026-11-16, 220B total incl. 64B Engram / 12B active) and
+    // Hy4.1 Flash (2026-12-24): text+image, 1M context, reasoning_effort
+    // "high" (default) and "no_think" per their official HF cards.
+    patterns: ['hy4-flash', 'hy4.1-flash', 'hy-4-1-flash'],
+    efforts: { off: 'no_think', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    note: '混元 Hy4 Flash / Hy4.1 Flash（2026-11-16 发布 Flash、2026-12-24 开源迭代 4.1 Flash；220B 总参含 64B Engram、12B 激活）：原生文本+图像输入、1M 上下文；官方模型卡——reasoning_effort 接受 no_think / high，默认 high；无 low 等其他档。来源：tencent/Hy4-flash 与 tencent/Hy4.1-flash 官方模型卡。',
+  },
+  {
+    id: 'step-5',
+    // Step 5 GA (2026-12-01, 600B-A27B sparse MoE): official model page lists
+    // reasoning_effort low/medium/high/xhigh/max (no off, thinking always
+    // on), 1M context, 64K max output, text+image+video input. The docs
+    // recommend high for daily use and xhigh for harder tasks; no explicit
+    // default is published, so defaultEffort stays unset.
+    patterns: ['step-5'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    maxTokens: 65_536,
+    note: '阶跃 Step 5 正式版（官方 id step-5，2026-12-01 发布，600B-A27B）：档位 Low / Medium / High / XHigh / Max（官方推荐日常 high、复杂任务 xhigh；未公布默认档，不写），思考不可关闭；原生文本/图片/视频输入（视频未入核心词表）；1M 上下文、64K 最大输出；支持 Chat Completions / Messages / Responses 三种 API。来源：platform.stepfun.com Step 5 模型页与推理模型指南。',
   },
   {
     id: 'step-5-preview',
-    // StepFun's official model is 'step-5-preview' (there is no bare
-    // 'step-5'), carrying the same three-step reasoning_effort ladder as the
-    // 3.x line with no way to close thinking -- hence no `off`. The official
-    // page calls medium the "default recommendation". 1M context, 64K max
-    // output, native image + video input.
-    patterns: ['step-5'],
+    // Step 5 Preview (2026-09-20): official page lists low/medium/high only
+    // (no xhigh/max), 1M context, 64K output, text+image+video, thinking
+    // cannot be disabled. Kept for gateways still serving the preview id.
+    patterns: ['step-5-preview'],
     efforts: { low: 'low', medium: 'medium', high: 'high' },
     defaultEffort: 'medium',
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 1_000_000,
     maxTokens: 65_536,
-    note: '阶跃 Step-5-Preview（官方 id 即 step-5-preview，无裸 step-5；pattern 取家族主干以兼容网关写法）：档位 Low / Medium(官方标"默认推荐") / High，思考不可关闭；原生图片 + 视频输入；1M 上下文、64K 最大输出（官方另注 max_tokens 默认 INF、与 64K 上限并存，以端点实测为准）。',
+    note: '阶跃 Step 5 Preview（官方 id step-5-preview，2026-09-20 预览发布，已被正式版 step-5 接替）：档位 Low / Medium / High（官方页仅列三档），思考不可关闭；原生图片 + 视频输入；1M 上下文、64K 最大输出。来源：platform.stepfun.com Step 5 Preview 模型页与推理模型指南。',
   },
   {
     id: 'step-3-7',
@@ -1116,7 +1561,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
     contextWindow: 262_144,
-    note: '阶跃 Step-3.6/3.7 档位：Low / Medium(默认推荐) / High，原生图片+视频理解。上下文为输入+输出总和上限。',
+    note: '阶跃 Step 3.7 Flash（198B-A11B）/ 3.6 档位：Low / Medium(默认推荐) / High，思考不可关闭；原生图片+视频理解；256K 上下文（输入+输出总和上限）。来源：platform.stepfun.com Step 3.7 Flash 模型页与推理模型指南。',
   },
   {
     id: 'step-3-5',
@@ -1140,19 +1585,87 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     note: '阶跃 Step 档位：Low / Medium / High（默认 Medium，不可关闭）。3.6/3.7 视觉代见单独条目。',
   },
   {
-    id: 'doubao',
-    // Volcengine Ark: officially documented is the thinking.type
-    // enabled/disabled/auto switch; the reasoning_effort ladder on
-    // seed-2.x has community evidence (chatbox/compshare) but no first-
-    // party doc yet -- kept as the conventional ladder, verify per gateway.
-    // 'doubao' already covers every doubao-* spelling; the bare 'seed' token
-    // (boundary-checked) catches seed-first ids some gateways serve. The
-    // seed generations are vision-capable; doubao-1.5-pro stays text-only.
-    patterns: ['doubao', 'seed'],
-    efforts: { off: null, low: 'low', medium: 'medium', high: 'high' },
+    id: 'doubao-seed-2-2',
+    // Volcengine Ark deep-thinking doc (re-checked 2026-12-26): seed-2-2
+    // turbo / coze-2-2-turbo / seed-evolving share default high; minimal
+    // closes thinking, medium maps to high, xhigh maps to max. Ark model list:
+    // 1024K context, 256K max output, multimodal understanding.
+    patterns: ['doubao-seed-2-2', 'coze-2-2', 'doubao-seed-evolving'],
+    efforts: { off: 'none', low: 'low', high: 'high', max: 'max' },
+    defaultEffort: 'high',
     compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
     input: ['text', 'image'],
-    note: '豆包档位：Off / Low / Medium / High——effort 阶梯仍是社区证据、官方 Ark 文档明列的为 thinking.type 开关（2026-08-24 复核仍未见到 effort 官方明文）。seed 代收图（1.5-pro 例外）。',
+    contextWindow: 1_048_576,
+    maxTokens: 262_144,
+    note: '豆包 Seed 2.2 Turbo（doubao-seed-2-2-turbo-261215）/ coze-2-2-turbo / doubao-seed-evolving：官方 reasoning.effort 档位 Low / High(默认) / Max——minimal 与 none 关闭思考，medium→high、xhigh→max；thinking.type 支持 enabled(默认)/disabled。1024K 上下文 / 256K 最大输出，多模态理解（文本+图像）。来源：volcengine.com 火山方舟深度思考文档与模型列表。',
+  },
+  {
+    id: 'doubao-seed-2-1',
+    // Ark doc: 2.1 pro/lite (260915) and 2.1 turbo (260628) default high;
+    // minimal closes thinking, none maps to minimal, xhigh/max map to high.
+    patterns: ['doubao-seed-2-1'],
+    efforts: { off: 'none', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_048_576,
+    maxTokens: 262_144,
+    note: '豆包 Seed 2.1（Pro / Lite 260915、Turbo 260628）：官方 reasoning.effort 档位 Low / Medium / High(默认)——minimal 与 none 关闭思考，xhigh/max 映射为 high；thinking.type 支持 enabled(默认)/disabled。Pro/Lite 1024K 上下文、Turbo 256K，最大输出均 256K；多模态理解（文本+图像）。来源：volcengine.com 火山方舟深度思考文档与模型列表。',
+  },
+  {
+    id: 'doubao-seed-2-0',
+    // Ark doc: 2.0 lite/mini/pro (260428/260215) + character (260628) default
+    // medium; same mapping as 2.1. Ark model list: 256K ctx, 128K output.
+    patterns: ['doubao-seed-2-0', 'doubao-seed-character'],
+    efforts: { off: 'none', low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'medium',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 262_144,
+    maxTokens: 131_072,
+    note: '豆包 Seed 2.0（Lite / Mini 260428、Pro 260215）与 doubao-seed-character-260628：官方 reasoning.effort 档位 Low / Medium(默认) / High——minimal 与 none 关闭思考，xhigh/max 映射为 high；256K 上下文 / 128K 最大输出；多模态理解（文本+图像）。来源：volcengine.com 火山方舟深度思考文档与模型列表。',
+  },
+  {
+    id: 'doubao',
+    // Volcengine Ark: the official deep-thinking doc now documents the
+    // reasoning.effort ladder for 2.x (split into entries above). This
+    // generic entry keeps 1.x spellings and gateways: 1.6 documents
+    // minimal/low/medium/high with minimal = no thinking. 'doubao' covers
+    // every doubao-* spelling; the bare 'seed' token (boundary-checked)
+    // catches seed-first ids some gateways serve. Seed generations are
+    // vision-capable; doubao-1.5-pro stays text-only.
+    patterns: ['doubao', 'seed'],
+    efforts: { off: 'minimal', low: 'low', medium: 'medium', high: 'high' },
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    note: '豆包通用条目（Seed 1.x 及未命中 2.x 具体型号的写法）：档位 Off(→minimal，官方 1.6 页：minimal 为不思考) / Low / Medium / High；thinking.type 支持 enabled/disabled。官方 2.x（2.2 / 2.1 / 2.0）另有专门条目；seed 代收图（1.5-pro 例外）。来源：volcengine.com 火山方舟深度思考文档与 Doubao-Seed-1.6 模型页。',
+  },
+  {
+    id: 'minimax-m4',
+    // MiniMax-M4 (released 2026-12-03, 2.74T-A66B, 1M context, natively
+    // multimodal): always thinking, cannot be disabled (thinking disabled /
+    // effort none -> 400). reasoning_effort low/medium/high/xhigh/max,
+    // default max (platform.minimax.io + help.aliyun.com official docs).
+    patterns: ['minimax-m4', 'minimax-m4-highspeed'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'max',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    note: 'MiniMax-M4 / M4-Highspeed（2026-12-03 发布，2.74T-A66B，原生多模态）：**始终思考、不可关闭**（thinking disabled 或 effort none 返回 400）；reasoning_effort 档位 Low / Medium / High / XHigh / Max，默认 Max。1M 上下文；输入文本/图像/视频/音频（核心词表仅含图）。来源：platform.minimax.io 文本生成文档与 help.aliyun.com 深度思考文档。',
+  },
+  {
+    id: 'minimax-m3-1-flash',
+    // MiniMax-M3.1-Flash (HF card, 2026-10): 1M context, text/image/video in,
+    // reasoning_effort low/medium/high/xhigh/max; always thinking, default
+    // max (platform.minimax.io + help.aliyun.com).
+    patterns: ['minimax-m3.1-flash'],
+    efforts: { low: 'low', medium: 'medium', high: 'high', xhigh: 'xhigh', max: 'max' },
+    defaultEffort: 'max',
+    compat: { thinkingFormat: 'openai', supportsReasoningEffort: true },
+    input: ['text', 'image'],
+    contextWindow: 1_000_000,
+    note: 'MiniMax-M3.1-Flash（2026-10 开源多模态编码模型）：**始终思考、不可关闭**；reasoning_effort 档位 Low / Medium / High / XHigh / Max，默认 Max。输入文本/图像/视频（核心词表仅含图），1M 上下文。来源：MiniMaxAI/MiniMax-M3.1-Flash 官方模型卡、platform.minimax.io 与 help.aliyun.com 深度思考文档。',
   },
   {
     id: 'minimax-m3',
@@ -1165,7 +1678,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     compat: { thinkingFormat: 'deepseek' },
     input: ['text', 'image'],
     contextWindow: 1_048_576,
-    note: 'MiniMax-M3：官方 thinking 参数 enabled/adaptive/disabled（无 effort 档），开=High、关=disabled；原生多模态（图/视频，核心词表仅含图），1M 上下文。',
+    note: 'MiniMax-M3：官方 thinking 参数 enabled/adaptive/disabled（无 effort 档），开=High、关=disabled；原生多模态（图/视频，核心词表仅含图），1M 上下文。M4 / M3.1-Flash 另有专门条目（始终思考 + reasoning_effort 五档）。来源：platform.minimax.io 文本生成文档。',
   },
   {
     id: 'mimo-v2-6',
@@ -1204,6 +1717,43 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     note: '小米 MiMo v2.5-Pro：该家族唯一的**纯文本**成员（官方能力表未列全模态理解），1M 上下文 / 128K 最大输出，推理契约与 v2.6 系列相同（thinking.type + reasoning.effort，none 关闭、其余档位暂不区分强度）。官方定于 2026-10-21 下线。',
   },
   {
+    id: 'baidu-ernie-5-5',
+    // ERNIE 5.5 Flash Preview (2026-11-11, 280B-A14B, open-sourced 2026-11-24):
+    // official HF card + Qianfan deep-thinking doc: 1,048,576 context, text
+    // input, thinking on by default (enable_thinking:false turns it off),
+    // reasoning_effort low/medium/high default high.
+    patterns: ['ernie-5.5-flash-preview', 'ernie-5.5'],
+    efforts: { off: null, low: 'low', medium: 'medium', high: 'high' },
+    defaultEffort: 'high',
+    compat: { thinkingFormat: 'qwen', supportsReasoningEffort: true },
+    input: ['text'],
+    contextWindow: 1_048_576,
+    note: '百度 ERNIE 5.5 Flash Preview（2026-11-11 发布，280B-A14B MoE，2026-11-24 以 Apache 2.0 开源）：思考默认开启（enable_thinking:false 可关），reasoning_effort 档位 Low / Medium / High(默认)；1,048,576 上下文；纯文本输入（模型卡 pipeline_tag=text-generation）。来源：baidu/ERNIE-5.5-Flash-Preview 官方模型卡与千帆深度思考文档。',
+  },
+  {
+    id: 'baidu-ernie-5-1',
+    // ERNIE 5.1: Qianfan deep-thinking doc documents enable_thinking (default
+    // false) + thinking_budget, no reasoning_effort; effort is an on/off
+    // toggle, so the ladder is open/close with one nominal thinking level.
+    patterns: ['ernie-5.1'],
+    efforts: { off: null, high: 'high' },
+    defaultEffort: 'off',
+    compat: { thinkingFormat: 'qwen' },
+    input: ['text'],
+    note: '百度 ERNIE 5.1：千帆深度思考文档——混合思考，用 enable_thinking（默认 false）开关 + thinking_budget 限制思维链长度，**无 reasoning_effort 档位**；开=High、关=Off。容量官方页未单列，不提供。来源：cloud.baidu.com 千帆深度思考文档。',
+  },
+  {
+    id: 'baidu-ernie-light-dt',
+    // ERNIE-Light-DT-1.0: Qianfan deep-thinking doc: reasoning_effort default
+    // max, range low/high/max; thinking param toggle supported.
+    patterns: ['ernie-light-dt'],
+    efforts: { off: null, low: 'low', high: 'high', max: 'max' },
+    defaultEffort: 'max',
+    compat: { thinkingFormat: 'qwen', supportsReasoningEffort: true },
+    input: ['text'],
+    note: '百度 ERNIE-Light-DT-1.0（长上下文经济型）：千帆深度思考文档——reasoning_effort 档位 Low / High / Max，默认 Max；支持 thinking 开关（enable_thinking）；容量官方页未单列，不提供。来源：cloud.baidu.com 千帆深度思考文档与千帆模型中心。',
+  },
+  {
     id: 'baidu-ernie',
     // Baidu Qianfan's OpenAI-compatible surface accepts no reasoning_effort
     // parameter (the v2 API parameter tables carry none); thinking is a
@@ -1215,7 +1765,7 @@ export const KNOWLEDGE_BASE: readonly KnowledgeEntry[] = [
     efforts: false,
     input: ['text'],
     contextWindow: 131_072,
-    note: '百度千帆 ERNIE 系：官方 OpenAI 兼容接口无 reasoning_effort 参数——思考由模型变体决定（-Thinking 系列始终思考、普通系列不思考），勿勾思考档。ERNIE 4.5 Turbo VL 支持图片，按需手勾；参考容量取 Turbo 128K 档。',
+    note: '百度千帆 ERNIE 通用条目（ERNIE 4.5 / 5.0 及 -Thinking 系列等）：官方 OpenAI 兼容接口无 reasoning_effort 参数——思考由模型变体决定（-Thinking 系列始终思考、普通系列不思考），勿勾思考档。ERNIE 5.5 Flash Preview / 5.1 / Light-DT 1.0 另有专门条目；ERNIE 4.5 Turbo VL 支持图片，按需手勾；参考容量取 Turbo 128K 档。来源：cloud.baidu.com 千帆深度思考文档。',
   },
 ]
 
